@@ -9,4 +9,11 @@ Use Node 24 and pnpm 12. Run `pnpm install`, then `pnpm dev`.
 
 - `pnpm check` checks TypeScript. `pnpm test` checks print geometry.
 - `pnpm build` generates static files in `dist`.
+- `pnpm preview` builds and serves the app with local Cloudflare Pages.
 - With preview running on port 8788, run `pnpm exec playwright install chromium` then `pnpm test:smoke` to test PDF download.
+
+## Cloudflare Pages
+
+For direct upload, authenticate with `pnpm exec wrangler login`. If needed, create the project once with `pnpm exec wrangler pages project create pkmnslicer --production-branch main`. Run `pnpm run deploy --branch main` to publish production. Use the explicit run command because pnpm has its own deploy command.
+
+For Git integration instead, configure Pages with build command `pnpm build` and output directory `dist`. No server bindings or application secrets are needed.
