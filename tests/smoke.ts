@@ -212,6 +212,27 @@ try {
   await p.getByRole("button", { name: "Remove selected image" }).click();
   assert.equal(await zoom.inputValue(), "1");
   await p.getByRole("button", { name: "Remove selected image" }).click();
+  await link.click();
+  const pixels = () =>
+    preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const original = await pixels();
+  await p.getByRole("button", { name: "Duplicate selected image" }).click();
+  assert.equal(await image2.getAttribute("aria-pressed"), "true");
+  assert.equal(await zoom.inputValue(), "2");
+  assert.equal(await pixels(), original);
+  assert.match(
+    await p.locator('[aria-live="polite"]').innerText(),
+    /2 pieces on 1 sheet/,
+  );
+  const doubled = p.waitForEvent("download");
+  await p.getByText("Download PDF").click();
+  await (await doubled).saveAs("/tmp/slicer-duplicate.pdf");
+  await zoom.fill("1");
+  await link.click();
+  await image1.click();
+  assert.equal(await zoom.inputValue(), "2");
+  assert.equal(await link.getAttribute("aria-pressed"), "true");
+  assert.equal(await pixels(), original);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

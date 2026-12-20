@@ -2,6 +2,7 @@
   import {
     Upload,
     Plus,
+    Copy,
     Trash2,
     RotateCw,
     Undo2,
@@ -122,6 +123,13 @@
     active.zoom = 1;
     active.cx = active.source.width / 2;
     active.cy = active.source.height / 2;
+  }
+  function duplicate() {
+    if (!active) return;
+    // Rotation and replacement create new canvases, so copies can share the pixels.
+    const copy = { ...active, layout: $state.snapshot(active.layout) };
+    photos.splice(selected + 1, 0, copy);
+    selected++;
   }
   function remove() {
     photos.splice(selected, 1);
@@ -404,6 +412,15 @@
               onclick={() => input.click()}
             >
               <Plus size={16} />Add images
+            </button>
+            <button
+              class="shrink-0 cursor-pointer rounded-lg p-1.5 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+              aria-label="Duplicate selected image"
+              title="Duplicate image with settings"
+              disabled={loading || busy}
+              onclick={duplicate}
+            >
+              <Copy size={18} />
             </button>
             <button
               class="shrink-0 cursor-pointer rounded-lg p-1.5 hover:bg-red-50 hover:text-red-600"
