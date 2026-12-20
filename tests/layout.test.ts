@@ -1,0 +1,133 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { imageGrid, layout, sizes, papers } from "../src/layout.ts";
+test("pieces fit printable bounds without overlap", () => {
+  for (const size of Object.keys(sizes) as (keyof typeof sizes)[])
+    for (const paper of Object.keys(papers) as (keyof typeof papers)[])
+      for (let cols = 1; cols <= 4; cols++)
+        for (let rows = 1; rows <= 4; rows++)
+          for (const align of [true, false]) {
+            const g = layout(
+              [{ cols, rows, empty: [], links: [] }],
+              size,
+              align,
+              paper,
+            );
+            assert.equal(g.pages.flat().length, cols * rows);
+            for (const sheet of g.pages)
+              for (const [i, p] of sheet.entries()) {
+                assert.ok(
+                  p.left >= 0.24999 &&
+                    p.top >= 0.24999 &&
+                    p.left + p.printWidth <= g.pw - 0.24999 &&
+                    p.top + g.h <= g.ph - 0.24999,
+                );
+                for (const q of sheet.slice(0, i))
+                  assert.ok(
+                    p.top >= q.top + g.h - 1e-6 ||
+                      p.left >= q.left + q.printWidth - 1e-6,
+                  );
+              }
+          }
+});
+test("links span a seam and preserve aspect ratio, empty pockets keep their place", () => {
+  for (const align of [true, false]) {
+    const g = imageGrid(
+      { cols: 4, rows: 1, empty: [2], links: [0] },
+      "Card",
+      align,
+    );
+    const [pair, last] = g.pieces;
+    assert.equal(pair.printWidth, 5.125);
+    assert.ok(
+      Math.abs(pair.cropWidth / pair.cropHeight - pair.printWidth / g.h) <
+        1e-10,
+    );
+    assert.equal(last.x, 3 * (2.5 + g.gap));
+  }
+});
+test("two full-pocket images share three landscape Letter sheets", () => {
+  const g = layout(
+    Array(2).fill({ cols: 3, rows: 3, empty: [], links: [] }),
+    "Full pocket",
+    true,
+    "US Letter",
+  );
+  assert.deepEqual(
+    g.pages.map((page) => page.length),
+    [6, 6, 6],
+  );
+  assert.equal(g.pw, 11);
+  assert.deepEqual(
+    g.pages[1].map((p) => p.image),
+    [0, 0, 0, 1, 1, 1],
+  );
+});
+test("batch packing preserves every crop and linked pair without overlap", () => {
+  for (const size of Object.keys(sizes) as (keyof typeof sizes)[])
+    for (const paper of Object.keys(papers) as (keyof typeof papers)[]) {
+      const g = layout(
+        Array(7).fill({
+          cols: 4,
+          rows: 4,
+          empty: [3, 7],
+          links: [0, 5, 8, 10, 14],
+        }),
+        size,
+        true,
+        paper,
+      );
+      const placed = g.pages.flat();
+      for (let image = 0; image < 7; image++) {
+        assert.deepEqual(
+          placed
+            .filter((p) => p.image === image)
+            .map((p) => p.i)
+            .sort((a, b) => a - b),
+          [0, 2, 4, 5, 8, 10, 12, 13, 14],
+        );
+      }
+      for (const sheet of g.pages)
+        for (const [i, p] of sheet.entries()) {
+          assert.ok(
+            p.left >= 0.24999 &&
+              p.top >= 0.24999 &&
+              p.left + p.printWidth <= g.pw - 0.24999 &&
+              p.top + g.h <= g.ph - 0.24999,
+          );
+          for (const q of sheet.slice(0, i))
+            assert.ok(
+              p.top >= q.top + g.h - 1e-6 ||
+                p.left >= q.left + q.printWidth - 1e-6,
+            );
+        }
+    }
+});
+test("mixed grids share size and preserve source indices across skipped images", () => {
+  const configs = [
+    { cols: 3, rows: 3, empty: [8], links: [0] },
+    { cols: 1, rows: 1, empty: [0], links: [] },
+    { cols: 2, rows: 1, empty: [], links: [0] },
+    { cols: 1, rows: 1, empty: [], links: [] },
+  ];
+  for (const size of Object.keys(sizes) as (keyof typeof sizes)[]) {
+    const g = layout(configs, size, true, "A4");
+    const [w, h] = sizes[size];
+    assert.equal(g.count, 9);
+    assert.deepEqual(
+      g.grids.map((grid) => grid.pieces.length),
+      [7, 0, 1, 1],
+    );
+    assert.equal(g.h, h);
+    assert.equal(g.grids[2].width, 2 * w + 0.125);
+    assert.equal(g.grids[3].height, h);
+    const pieces = g.pages.flat();
+    assert.equal(pieces.length, 9);
+    assert.equal(
+      pieces.filter((p) => p.image === 2)[0].printWidth,
+      2 * w + 0.125,
+    );
+    assert.equal(pieces.filter((p) => p.image === 3)[0].printWidth, w);
+    assert.ok(pieces.every((p) => p.image !== 1));
+  }
+});
