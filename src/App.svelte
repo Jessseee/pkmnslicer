@@ -218,9 +218,8 @@
     canvas.height = Math.round(grid.height * k);
     const ctx = canvas.getContext("2d")!;
     // Canvas strokes straddle their path. Keep the full outline inside the bitmap.
-    ctx.strokeStyle = "#64748b88";
-    ctx.lineWidth = 3;
-    const inset = ctx.lineWidth / 2;
+    const borderWidth = align ? 3 : 5;
+    const inset = borderWidth / 2;
     if (!align) {
       // Draw once so fractional pocket boundaries and linked print crops
       // cannot leave seams in the continuous binder preview.
@@ -262,7 +261,12 @@
           Math.min(top + h, height - inset) - y,
         );
       }
-      // Stroke all edges together so shared borders are only painted once.
+      // A light outline keeps the dark divider visible over dark artwork.
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.lineWidth = borderWidth + 4;
+      ctx.stroke();
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = borderWidth;
       ctx.stroke();
       return;
     }
@@ -286,6 +290,8 @@
       }
     }
     ctx.resetTransform();
+    ctx.strokeStyle = "#64748b88";
+    ctx.lineWidth = borderWidth;
     for (const p of grid.pieces) {
       const x = Math.round(p.x * k);
       const y = Math.round(p.y * k);
