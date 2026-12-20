@@ -1,12 +1,13 @@
 <script lang="ts">
+  import ActionButton from "./components/ActionButton.svelte";
+  import ArrowButton from "./components/ArrowButton.svelte";
+  import Callout from "./components/Callout.svelte";
+  import Checkbox from "./components/Checkbox.svelte";
+  import Panel from "./components/Panel.svelte";
+  import PrintTips from "./components/PrintTips.svelte";
+  import SelectField from "./components/SelectField.svelte";
   import {
-    ArrowUpRight,
-    ChevronLeft,
-    ChevronRight,
     Info,
-    X,
-    Layers,
-    Scissors,
     Upload,
     Plus,
     Copy,
@@ -14,11 +15,11 @@
     RotateCw,
     Undo2,
     Link,
+    Check,
     Download,
     Grid2X2,
     Printer,
     Image as Picture,
-    Check,
     LockKeyhole,
   } from "@lucide/svelte";
   import {
@@ -36,7 +37,7 @@
     loading = $state(false),
     error = $state(""),
     busy = $state(false);
-  let guide: HTMLDialogElement;
+  let guide: PrintTips;
   let replacement: HTMLInputElement,
     input: HTMLInputElement,
     canvas = $state<HTMLCanvasElement>();
@@ -378,129 +379,22 @@
       <button
         class="ml-3 flex cursor-pointer items-center gap-1.5 rounded-full bg-slate-100 px-3 py-2 text-sm font-bold tracking-normal hover:bg-red-50 hover:text-red-600 max-[539px]:ml-auto"
         aria-haspopup="dialog"
-        onclick={() => guide.showModal()}
+        onclick={() => guide.open()}
       >
         <Info size={17} /> Print tips
       </button>
     </nav>
   </header>
-  <dialog
-    bind:this={guide}
-    aria-labelledby="guide-title"
-    class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-[20px] bg-white text-slate-700 shadow-xl backdrop:bg-slate-950/45"
-  >
-    <div class="sticky top-0 flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
-      <h2 id="guide-title" class="text-xl font-black tracking-tight text-slate-800">
-        Artwork &amp; printing tips
-      </h2>
-      <button
-        class="shrink-0 cursor-pointer rounded-full bg-slate-100 p-2 hover:bg-red-50 hover:text-red-600"
-        aria-label="Close tips"
-        onclick={() => guide.close()}
-      >
-        <X size={18} />
-      </button>
-    </div>
-    <div class="grid gap-5 p-4 text-sm leading-relaxed sm:p-6">
-      <section>
-        <h3 class="mb-1 flex items-center gap-2 text-base font-bold text-slate-800">
-          <Picture size={18} class="text-red-500" /> Find artwork
-        </h3>
-        {#snippet resource(label: string, href: string)}
-          <a
-            {href}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="font-bold text-red-700 underline underline-offset-2"
-          >{label}<ArrowUpRight size={14} class="inline" aria-hidden="true" /><span class="sr-only"> (opens in a new tab)</span></a>
-        {/snippet}
-        <p>
-          Browse
-          {@render resource("The Art of Pokémon", "https://www.artofpkm.com/artwork/all")}
-          by Pokémon or illustrator, or use your own photos and drawings.
-        </p>
-        <p class="mt-2">
-          For anime screenshots, look up a Pokémon in
-          {@render resource("Serebii’s Animédex", "https://www.serebii.net/anime/dex/393.shtml")}
-          or browse episodes on
-          {@render resource("Serebii", "https://www.serebii.net/anime/pictures/")}
-          and {@render resource("Fancaps", "https://fancaps.net/anime/")}.
-          Bulbagarden Archives has galleries for the
-          {@render resource("anime", "https://archives.bulbagarden.net/wiki/Category:Anime_screenshots")}
-          and the
-          {@render resource("Scarlet & Violet games", "https://archives.bulbagarden.net/wiki/Category:Pokémon_Scarlet_and_Violet_screenshots")}.
-        </p>
-        <p class="mt-2">
-          Aim for <strong>300 DPI</strong> in the binder preview. If the number
-          drops too low, zoom out or try a higher-resolution image. Otherwise,
-          your images might turn out soft or pixelated.
-        </p>
-      </section>
-      <section>
-        <h3 class="mb-1 flex items-center gap-2 text-base font-bold text-slate-800">
-          <Layers size={18} class="text-red-500" /> Choose thicker paper
-        </h3>
-        <p>
-          Try <strong>160–200 g/m² matte photo paper</strong> for sturdy inserts.
-          Check that your printer can feed that weight and select the matching
-          paper type in its print settings.
-        </p>
-      </section>
-      <section>
-        <h3 class="mb-1 flex items-center gap-2 text-base font-bold text-slate-800">
-          <Printer size={18} class="text-red-500" /> Keep dark details sharp
-        </h3>
-        <p>
-          For crisp outlines on matte paper, look for a photo inkjet that uses
-          <strong>pigment black</strong> for that paper type. Some printers only
-          use it for plain paper. Choose high quality and print one test sheet.
-        </p>
-        <a
-          href="https://www.reddit.com/r/printers/wiki/index/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="mt-2 inline-flex items-center gap-1 font-bold text-red-700 underline underline-offset-2"
-        >
-          Browse the r/printers wiki
-          <ArrowUpRight size={14} aria-hidden="true" />
-          <span class="sr-only">(opens in a new tab)</span>
-        </a>
-      </section>
-      <section>
-        <h3 class="mb-1 flex items-center gap-2 text-base font-bold text-slate-800">
-          <Scissors size={18} class="text-red-500" /> Trim clean edges
-        </h3>
-        <p>
-          Turn on <strong>Include cut lines</strong> and line up a paper trimmer
-          with the marks for straight, even edges. If you own a Cricut or similar
-          cutting machine, you can print and cut inserts to exact card size
-          automatically, which is a big time saver if you’re making a lot.
-        </p>
-      </section>
-      <p class="rounded-xl bg-slate-100 p-3">
-        <strong>Print at actual size (100%).</strong> Match the PDF paper size
-        to your loaded paper and turn off “Fit to page”. Check one insert in
-        your binder before printing the rest.
-      </p>
-    </div>
-  </dialog>
+  <PrintTips bind:this={guide} />
   <main
     class="mx-auto grid max-w-[540px] items-start gap-3.5 p-3 min-[781px]:max-w-[980px] min-[781px]:grid-cols-[1.45fr_1fr] min-[781px]:gap-5 min-[781px]:p-4 min-[781px]:pt-6"
   >
     <div class="contents min-[781px]:grid min-w-0 gap-2">
-      <section
-        class="grid min-w-0 rounded-[20px] border-2 border-slate-200 bg-white p-3.5 shadow-md min-[781px]:p-5 gap-3.5"
+      <Panel
+        icon={Picture}
+        title="Binder preview"
+        detail={`${settings.cols} × ${settings.rows}`}
       >
-        <h2
-          class="flex items-center gap-2 text-xl font-black tracking-tight text-slate-800"
-        >
-          <Picture /> Binder preview
-          <small
-            class="ml-auto flex items-center gap-2 text-[13px] font-semibold tracking-normal text-slate-500"
-          >
-            {settings.cols} × {settings.rows}
-          </small>
-        </h2>
         <input
           hidden
           multiple
@@ -581,25 +475,23 @@
               <div
                 role="group"
                 aria-label="Image navigation"
-                class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 min-[781px]:hidden [&_button]:grid [&_button]:h-8 [&_button]:cursor-pointer [&_button]:place-items-center [&_button]:rounded-xl [&_button]:border-2 [&_button]:border-slate-300 [&_button]:enabled:active:bg-slate-100 [&_button]:disabled:cursor-default [&_button]:disabled:opacity-40"
+                class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 min-[781px]:hidden"
               >
-                <button
-                  aria-label="Previous image"
+                <ArrowButton
+                  direction="left"
+                  label="Previous image"
                   disabled={selected === 0 || loading || busy}
                   onclick={() => selected--}
-                >
-                  <ChevronLeft size={26} />
-                </button>
+                />
                 <span role="status" class="text-sm font-bold tabular-nums">
                   Image {selected + 1} of {photos.length}
                 </span>
-                <button
-                  aria-label="Next image"
+                <ArrowButton
+                  direction="right"
+                  label="Next image"
                   disabled={selected === photos.length - 1 || loading || busy}
                   onclick={() => selected++}
-                >
-                  <ChevronRight size={26} />
-                </button>
+                />
               </div>
             {/if}
           </div>
@@ -679,24 +571,17 @@
           <div
             class="flex items-center gap-2 max-[781px]:text-sm [&_svg]:max-w-[17px] max-[391px]:[&_svg]:hidden"
           >
-            <button
-              class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-3 border-slate-300 bg-white p-1.5 enabled:hover:border-slate-400 enabled:hover:bg-slate-100"
-              disabled={loading || busy}
-              onclick={() => replacement.click()}
-            >
+            <ActionButton disabled={loading || busy} onclick={() => replacement.click()}>
               <Upload />Replace
-            </button><button
-              class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-3 border-slate-300 bg-white p-1.5 enabled:hover:border-slate-400 enabled:hover:bg-slate-100"
-              onclick={() =>
-                source && Object.assign(active, transform(source, true))}
+            </ActionButton>
+            <ActionButton
+              onclick={() => source && Object.assign(active, transform(source, true))}
             >
               <RotateCw />Rotate
-            </button><button
-              class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-3 border-slate-300 bg-white p-1.5 enabled:hover:border-slate-400 enabled:hover:bg-slate-100"
-              onclick={reset}
-            >
+            </ActionButton>
+            <ActionButton onclick={reset}>
               <Undo2 />Reset
-            </button>
+            </ActionButton>
           </div>
           <label class="flex items-center gap-2 font-semibold">
             Zoom <input
@@ -711,49 +596,22 @@
           </label>
         {/if}
         {#if error}<p class="text-sm text-red-700" role="alert">{error}</p>{/if}
-      </section>
+      </Panel>
       <div class="@container max-[781px]:order-last">
         <div class="grid gap-1.5 min-[781px]:gap-2 min-[781px]:@min-[440px]:grid-cols-2">
-          {#each [
-            {
-              title: "Play PkmnGuessr",
-              tagline: "Can you guess today’s Pokémon?",
-              href: "https://pkmnguessr.jessseee.com/",
-              icon: "/pkmnguessr.png",
-            },
-            {
-              title: "Try the Michi Method",
-              tagline: "Binder ideas by @peeplop",
-              href: "https://www.instagram.com/peeplop/",
-              icon: "/piplup.png",
-            },
-          ] as callout}
-            <a
-              href={callout.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="@container/link flex min-h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-sm font-bold shadow-sm transition-colors min-[781px]:py-2 min-[781px]:text-[15px] hover:border-red-400 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
-            >
-              <span class="size-6 shrink-0 overflow-hidden rounded-full">
-                <img
-                  src={callout.icon}
-                  alt=""
-                  class={[
-                    "size-full origin-top object-cover object-top",
-                    callout.icon === "/piplup.png" && "scale-125",
-                  ]}
-                />
-              </span>
-              <span class="flex flex-1 flex-col items-center leading-tight min-[781px]:items-start @min-[380px]/link:flex-row-reverse @min-[380px]/link:items-center @min-[380px]/link:justify-between">
-                <span class="block text-xs font-medium text-slate-600">
-                  {callout.tagline}
-                </span>
-                {callout.title}
-              </span>
-              <ArrowUpRight size={17} class="shrink-0" aria-hidden="true" />
-              <span class="sr-only">(opens in a new tab)</span>
-            </a>
-          {/each}
+          <Callout
+            title="Play PkmnGuessr"
+            tagline="Can you guess today’s Pokémon?"
+            href="https://pkmnguessr.jessseee.com/"
+            icon="/pkmnguessr.png"
+          />
+          <Callout
+            title="Try the Michi Method"
+            tagline="Binder ideas by @peeplop"
+            href="https://www.instagram.com/peeplop/"
+            icon="/piplup.png"
+            zoomIcon
+          />
         </div>
       </div>
     </div>
@@ -850,49 +708,19 @@
           </button>
         {/if}
       </section>
-      <section
-        class="grid min-w-0 rounded-[20px] border-2 border-slate-200 bg-white p-3.5 shadow-md min-[781px]:p-5 gap-3.5"
-      >
-        <h2
-          class="flex items-center gap-2 text-xl font-black tracking-tight text-slate-800"
-        >
-          <Printer />Print settings
-          <span class="ml-auto text-sm font-semibold text-slate-500">
-            All images
-          </span>
-        </h2>
-        <label class="flex items-center gap-2 font-semibold">
-          Size<select
-            class="ml-auto min-w-0 max-w-[78%] flex-1 cursor-pointer rounded-xl border-3 border-slate-300 bg-white p-1.5 text-sm font-bold hover:border-slate-400 hover:bg-slate-100"
-            bind:value={size}
-          >
-            {#each Object.entries(sizes) as [name, [w, h]]}<option value={name}>
-                {name} · {w} × {h} in
-              </option>{/each}
-          </select>
-        </label>
-        <label class="flex items-center gap-2 font-semibold">
-          <input
-            class="size-4.5 min-w-0 shrink-0 accent-red-600"
-            type="checkbox"
-            bind:checked={align}
-          />Align across ⅛″ pocket seams
-        </label>
-        <label class="flex items-center gap-2 font-semibold">
-          Paper<select
-            class="ml-auto min-w-0 max-w-[78%] flex-1 cursor-pointer rounded-xl border-3 border-slate-300 bg-white p-1.5 text-sm font-bold hover:border-slate-400 hover:bg-slate-100"
-            bind:value={paper}
-          >
-            {#each Object.keys(papers) as name}<option>{name}</option>{/each}
-          </select>
-        </label>
-        <label class="flex items-center gap-2 font-semibold">
-          <input
-            class="size-4.5 min-w-0 shrink-0 accent-red-600"
-            type="checkbox"
-            bind:checked={lines}
-          />Include cut lines
-        </label>
+      <Panel icon={Printer} title="Print settings" detail="All images">
+        <SelectField label="Size" bind:value={size}>
+          {#each Object.entries(sizes) as [name, [w, h]]}
+            <option value={name}>{name} · {w} × {h} in</option>
+          {/each}
+        </SelectField>
+        <Checkbox label="Align across ⅛″ pocket seams" bind:checked={align} />
+        <SelectField label="Paper" bind:value={paper}>
+          {#each Object.keys(papers) as name}
+            <option>{name}</option>
+          {/each}
+        </SelectField>
+        <Checkbox label="Include cut lines" bind:checked={lines} />
         <p class="text-sm text-slate-600" aria-live="polite">
           {count} piece{count === 1 ? "" : "s"} on {plan.pages.length} sheet{plan
             .pages.length === 1
@@ -931,14 +759,13 @@
             </div>
           </details>
         {/if}
-        <button
-          class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-4 border-red-600 bg-red-500 px-4 py-2 text-base text-white enabled:hover:bg-red-600"
+        <ActionButton primary
           disabled={!source || !plan.pages.length || loading || busy}
           onclick={save}
         >
           <Download />{busy ? "Building PDF…" : "Download PDF"}
-        </button>
-      </section>
+        </ActionButton>
+      </Panel>
     </aside>
   </main>
 </div>
