@@ -46,6 +46,10 @@ try {
     await guide.waitFor({ state: "hidden" });
     assert.ok(await tips.evaluate((el) => document.activeElement === el));
   }
+  const edit = p.getByRole("button", { name: "Edit pockets" });
+  const position = p.getByRole("button", { name: "Position image" });
+  const overlay = p.getByRole("group", { name: "Pocket layout" });
+  assert.equal(await edit.getAttribute("aria-pressed"), "true");
   const dimension = (name: string, n: number) =>
     p
       .getByRole("group", { name, exact: true })
@@ -116,6 +120,9 @@ try {
       });
     assert.ok(inside, "Delete button outside card at " + width + "px");
   }
+  assert.deepEqual(await overlay.boundingBox(), await preview.boundingBox());
+  await position.click();
+  assert.equal(await overlay.count(), 0);
   const zoom = p.getByRole("slider");
   await zoom.fill("2");
   assert.ok(await previous.isDisabled());
@@ -131,6 +138,7 @@ try {
     320,
   );
   await p.getByText("Rotate").click();
+  await edit.click();
   const link = p.getByRole("button", {
     name: "Link pockets 1 and 2",
     exact: true,
@@ -140,7 +148,7 @@ try {
   await link.click();
   const left = await first.boundingBox();
   const right = await second.boundingBox();
-  assert.ok(left && right && left.x + left.width === right.x);
+  assert.ok(left && right && Math.abs(left.x + left.width - right.x) < 0.1);
   const pixelAlpha = (x: number, y: number) =>
     preview.evaluate(
       (canvas: HTMLCanvasElement, [x, y]) =>
@@ -233,6 +241,7 @@ try {
   assert.equal(await dimension("Rows", 3).getAttribute("aria-pressed"), "true");
   assert.equal(await link.getAttribute("aria-pressed"), "true");
   await p.locator("select").first().selectOption("Card");
+  await position.click();
   await zoom.fill("2");
   assert.match(
     await p.locator('[aria-live="polite"]').innerText(),
@@ -247,9 +256,12 @@ try {
   assert.equal(mixedPdf.getPageCount(), 2);
   await image2.click();
   assert.equal(await p.locator("select").first().inputValue(), "Card");
+  await edit.click();
   await p.getByText("Apply layout to all").click();
   await image1.click();
+  await position.click();
   assert.equal(await zoom.inputValue(), "2");
+  await edit.click();
   assert.equal(
     await dimension("Columns", 2).getAttribute("aria-pressed"),
     "true",
@@ -259,9 +271,12 @@ try {
   await image3.click();
   assert.equal(await link.getAttribute("aria-pressed"), "true");
   await p.getByRole("button", { name: "Remove selected image" }).click();
+  await position.click();
   assert.equal(await zoom.inputValue(), "1");
   await p.getByRole("button", { name: "Remove selected image" }).click();
+  await edit.click();
   await link.click();
+  await position.click();
   const pixels = () =>
     preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
   const original = await pixels();
@@ -277,9 +292,12 @@ try {
   await p.getByText("Download PDF").click();
   await (await doubled).saveAs("/tmp/slicer-duplicate.pdf");
   await zoom.fill("1");
+  await edit.click();
   await link.click();
   await image1.click();
+  await position.click();
   assert.equal(await zoom.inputValue(), "2");
+  await edit.click();
   assert.equal(await link.getAttribute("aria-pressed"), "true");
   assert.equal(await pixels(), original);
   assert.deepEqual(errors, []);

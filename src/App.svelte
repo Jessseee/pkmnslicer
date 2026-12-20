@@ -3,6 +3,7 @@
   import ArrowButton from "./components/ArrowButton.svelte";
   import Callout from "./components/Callout.svelte";
   import Checkbox from "./components/Checkbox.svelte";
+  import PocketOverlay from "./components/PocketOverlay.svelte";
   import Panel from "./components/Panel.svelte";
   import PrintTips from "./components/PrintTips.svelte";
   import SelectField from "./components/SelectField.svelte";
@@ -14,10 +15,10 @@
     Trash2,
     RotateCw,
     Undo2,
-    Link,
-    Check,
+    Move,
     Download,
     Grid2X2,
+    Layers,
     Printer,
     Image as Picture,
     LockKeyhole,
@@ -60,6 +61,7 @@
     links: [],
     empty: [],
   });
+  let editingPockets = $state(true);
   const settings = $derived(active?.layout ?? defaults);
   const plan = $derived(
     layout(
@@ -501,63 +503,123 @@
               </div>
             {/if}
           </div>
+        {:else}
+          <ActionButton primary disabled={loading} onclick={() => input.click()}>
+            <Upload size={19} />Choose images <span class="hidden text-sm font-medium sm:inline">or drop them here</span>
+          </ActionButton>
+        {/if}
+        <div
+          role="group"
+          aria-label="Preview tools"
+          class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-bold"
+        >
+          {#each [true, false] as edit}
+            <button
+              class="flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg hover:text-red-600 aria-pressed:bg-white aria-pressed:text-red-600 aria-pressed:shadow-sm"
+              aria-pressed={editingPockets === edit}
+              onclick={() => (editingPockets = edit)}
+            >
+              {#if edit}
+                <Grid2X2 size={17} />Edit pockets
+              {:else}
+                <Move size={17} />Position image
+              {/if}
+            </button>
+          {/each}
+        </div>
+        {#if editingPockets}
+          <div class="grid grid-cols-2 gap-3 text-sm">
+            {#each ["Columns", "Rows"] as field, j}
+              <div role="group" aria-label={field}>
+                <strong class="mb-1 block">{field}</strong>
+                <div class="grid grid-cols-4 rounded-xl bg-slate-100 p-0.5">
+                  {#each [1, 2, 3, 4] as n}
+                    <button
+                      class="h-8 cursor-pointer rounded-[10px] border-2 border-transparent font-bold hover:bg-slate-200 focus-visible:outline-red-600 aria-pressed:border-red-400 aria-pressed:bg-white aria-pressed:text-red-600"
+                      aria-pressed={(j ? settings.rows : settings.cols) === n}
+                      onclick={() => {
+                        if ((j ? settings.rows : settings.cols) === n) return;
+                        if (j) settings.rows = n;
+                        else settings.cols = n;
+                        settings.empty = [];
+                        settings.links = [];
+                      }}
+                    >
+                      {n}
+                    </button>
+                  {/each}
+                </div>
+              </div>
+            {/each}
+          </div>
+          <p class="text-sm text-slate-600">
+            Tap a pocket to empty or restore it. Tap a chain to merge or split two pockets.
+          </p>
+        {:else if !source}
+          <p class="text-sm text-slate-600">Choose or drop images to position them in the preview.</p>
         {/if}
         <div
           class="relative grid min-h-[260px] place-items-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 bg-[radial-gradient(circle,var(--color-slate-300)_1px,transparent_1.5px)] bg-size-[16px_16px] bg-center p-4"
         >
-          <canvas
-            bind:this={canvas}
-            class={[
-              "rounded-md",
-              source && "touch-none cursor-grab active:cursor-grabbing",
-            ]}
-            aria-label="Binder preview. Use arrow keys to move the picture."
-            tabindex={source ? 0 : -1}
+          <div
+            class="relative"
             style:width={"min(100%, " +
               (480 * grid.width) / grid.height +
               "px)"}
-            onpointerdown={(e) => {
-              if (source) {
-                e.currentTarget.setPointerCapture(e.pointerId);
-                pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
-              }
-            }}
-            onpointermove={move}
-            onlostpointercapture={(e) => pointers.delete(e.pointerId)}
-            onwheel={(e) => {
-              if (source) {
-                e.preventDefault();
-                adjust(
-                  zoom * Math.exp(-e.deltaY * 0.0015),
-                  e.offsetX / e.currentTarget.clientWidth,
-                  e.offsetY / e.currentTarget.clientHeight,
-                );
-              }
-            }}
-            onkeydown={(e) => {
-              const arrows: Record<string, number[]> = {
-                ArrowLeft: [-1, 0],
-                ArrowRight: [1, 0],
-                ArrowDown: [0, 1],
-                ArrowUp: [0, -1],
-              };
-              const delta = arrows[e.key];
-              if (delta && source) {
-                e.preventDefault();
-                adjust(zoom, 0.5, 0.5, delta[0] * 0.03, delta[1] * 0.03);
-              }
-            }}
-          ></canvas>
-          {#if !source}<div
-              class="grid min-w-0 rounded-[20px] border-2 border-slate-200 bg-white p-3.5 shadow-md min-[781px]:p-5 absolute gap-2 text-center text-sm font-semibold text-slate-600"
-            >
-              <button
-                class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-4 border-red-600 bg-red-500 px-4 py-2 text-base text-white enabled:hover:bg-red-600"
-                onclick={() => input.click()}
-              >
-                <Upload size={19} />Choose images
-              </button>or drop images here
-            </div>{/if}
+          >
+            <canvas
+              bind:this={canvas}
+              class={[
+                "block w-full rounded-md",
+                source && !editingPockets && "touch-none cursor-grab active:cursor-grabbing",
+              ]}
+              aria-label="Binder preview. Use arrow keys to move the picture."
+              inert={editingPockets}
+              tabindex={source && !editingPockets ? 0 : -1}
+              onpointerdown={(e) => {
+                if (source) {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
+                }
+              }}
+              onpointermove={move}
+              onlostpointercapture={(e) => pointers.delete(e.pointerId)}
+              onwheel={(e) => {
+                if (source) {
+                  e.preventDefault();
+                  adjust(
+                    zoom * Math.exp(-e.deltaY * 0.0015),
+                    e.offsetX / e.currentTarget.clientWidth,
+                    e.offsetY / e.currentTarget.clientHeight,
+                  );
+                }
+              }}
+              onkeydown={(e) => {
+                const arrows: Record<string, number[]> = {
+                  ArrowLeft: [-1, 0],
+                  ArrowRight: [1, 0],
+                  ArrowDown: [0, 1],
+                  ArrowUp: [0, -1],
+                };
+                const delta = arrows[e.key];
+                if (delta && source) {
+                  e.preventDefault();
+                  adjust(zoom, 0.5, 0.5, delta[0] * 0.03, delta[1] * 0.03);
+                }
+              }}
+            ></canvas>
+            {#if editingPockets}
+              <PocketOverlay
+                layout={settings}
+                {grid}
+                onPocket={(i) => {
+                  settings.empty = toggle(settings.empty, i);
+                  settings.links = settings.links.filter((n) => n !== i && n !== i - 1);
+                }}
+                onLink={(i) => (settings.links = toggle(settings.links, i))}
+              />
+            {/if}
+          </div>
         </div>
         <input
           hidden
@@ -569,7 +631,17 @@
             replacement.value = "";
           }}
         />
-        {#if source && frame}
+        {#if editingPockets}
+          {#if photos.length > 1}
+            <button
+              class="flex min-h-11 cursor-pointer items-center justify-self-end gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-medium text-slate-600 enabled:hover:border-slate-400 enabled:hover:bg-slate-50 focus-visible:outline-red-600 disabled:cursor-default disabled:opacity-50"
+              disabled={loading}
+              onclick={applyToAll}
+            >
+              <Layers size={16} aria-hidden="true" />Apply layout to all
+            </button>
+          {/if}
+        {:else if source && frame}
           <p class="text-sm text-slate-600">
             Drag to position · Scroll or pinch to zoom · {Math.round(frame.dpi)} DPI
             {frame.dpi < 170 ? "(may print soft)" : ""}
@@ -622,98 +694,6 @@
       </div>
     </div>
     <aside class="grid min-w-0 gap-3.5">
-      <section
-        class="grid min-w-0 rounded-[20px] border-2 border-slate-200 bg-white p-3.5 shadow-md min-[781px]:p-5 gap-3.5"
-      >
-        <h2
-          class="flex items-center gap-2 text-xl font-black tracking-tight text-slate-800"
-        >
-          <Grid2X2 />Pocket layout {#if active}<span
-              class="ml-auto text-sm font-semibold text-slate-500"
-            >
-              Image {selected + 1}
-            </span>{/if}
-        </h2>
-        <div class="grid grid-cols-2 gap-3 text-sm">
-          {#each ["Columns", "Rows"] as field, j}
-            <div role="group" aria-label={field}>
-              <strong class="mb-1 block">{field}</strong>
-              <div class="grid grid-cols-4 rounded-xl bg-slate-100 p-0.5">
-                {#each [1, 2, 3, 4] as n}
-                  <button
-                    class="h-8 cursor-pointer rounded-[10px] border-2 border-transparent font-bold hover:bg-slate-200 focus-visible:outline-red-600 aria-pressed:border-red-400 aria-pressed:bg-white aria-pressed:text-red-600"
-                    aria-pressed={(j ? settings.rows : settings.cols) === n}
-                    onclick={() => {
-                      if ((j ? settings.rows : settings.cols) === n) return;
-                      if (j) settings.rows = n;
-                      else settings.cols = n;
-                      settings.empty = [];
-                      settings.links = [];
-                    }}
-                  >
-                    {n}
-                  </button>
-                {/each}
-              </div>
-            </div>
-          {/each}
-        </div>
-
-        <div
-          class="grid justify-center gap-3"
-          style:grid-template-columns={"repeat(" + settings.cols + ",48px)"}
-        >
-          {#each Array(settings.rows * settings.cols) as _, i}
-            <div class="relative">
-              <button
-                class={[
-                  "flex h-17 cursor-pointer items-center justify-center border-3 focus-visible:relative focus-visible:z-20",
-                  settings.links.includes(i)
-                    ? "w-[calc(100%+0.75rem)] rounded-l-lg border-r-0 border-red-400 bg-red-50"
-                    : settings.links.includes(i - 1)
-                      ? "w-full rounded-r-lg border-l-0 border-red-400 bg-red-50"
-                      : "w-full rounded-lg border-slate-300 bg-white text-slate-600 hover:border-slate-500 aria-pressed:border-slate-400 aria-pressed:bg-slate-100",
-                ]}
-                aria-label={"Pocket " + (i + 1)}
-                aria-pressed={!settings.empty.includes(i)}
-                onclick={() => {
-                  settings.empty = toggle(settings.empty, i);
-                  settings.links = settings.links.filter(
-                    (n) => n !== i && n !== i - 1,
-                  );
-                }}
-              >
-                {#if !settings.empty.includes(i) && !settings.links.includes(i - 1) && !settings.links.includes(i)}<Check
-                    size={17}
-                  />{/if}
-              </button>
-              {#if i % settings.cols !== settings.cols - 1 && !settings.empty.includes(i) && !settings.empty.includes(i + 1) && !settings.links.includes(i - 1) && !settings.links.includes(i + 1)}
-                <button
-                  class="absolute top-1/2 left-[calc(100%+0.375rem)] z-10 flex size-6 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-2 border-slate-300 bg-white text-slate-600 hover:border-red-400 aria-pressed:border-red-600 aria-pressed:bg-red-500 aria-pressed:text-white"
-                  aria-label={"Link pockets " + (i + 1) + " and " + (i + 2)}
-                  aria-pressed={settings.links.includes(i)}
-                  onclick={() => (settings.links = toggle(settings.links, i))}
-                >
-                  <Link size={14} />
-                </button>
-              {/if}
-            </div>
-          {/each}
-        </div>
-        <p class="text-sm text-slate-600">
-          Tap a pocket to leave it empty. Link neighbors to print one
-          double-width piece.
-        </p>
-        {#if photos.length > 1}
-          <button
-            class="cursor-pointer rounded-xl border-3 border-slate-300 px-3 py-2 font-bold hover:border-red-400 hover:bg-red-50 disabled:opacity-50"
-            disabled={loading}
-            onclick={applyToAll}
-          >
-            Apply layout to all
-          </button>
-        {/if}
-      </section>
       <Panel icon={Printer} title="Print settings" detail="All images">
         <SelectField label="Size" bind:value={size}>
           {#each Object.entries(sizes) as [name, [w, h]]}
