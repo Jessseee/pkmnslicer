@@ -10,12 +10,41 @@ try {
   p.on("pageerror", (e) => errors.push(e));
   await p.goto("http://127.0.0.1:8788");
   await p.locator("canvas").waitFor();
+  const tips = p.getByRole("button", { name: "Print tips" });
+  const guide = p.getByRole("dialog", { name: "Artwork & printing tips" });
   for (const width of [1280, 375, 320]) {
     await p.setViewportSize({ width, height: 850 });
     assert.equal(
       width,
       await p.evaluate(() => document.documentElement.scrollWidth),
     );
+    await tips.click();
+    await guide.waitFor();
+    assert.ok(await guide.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    assert.equal(
+      await guide.getByRole("link", { name: /The Art of Pokémon/ }).getAttribute("href"),
+      "https://www.artofpkm.com/artwork/all",
+    );
+    const artwork = guide.locator("section").filter({
+      has: p.getByRole("heading", { name: "Find artwork" }),
+    });
+    const links = artwork.getByRole("link");
+    assert.equal(await links.count(), 6);
+    assert.ok(
+      await links.evaluateAll((items) =>
+        items.every((link) => link.getAttribute("target") === "_blank"),
+      ),
+    );
+    const wiki = guide.getByRole("link", { name: /r\/printers wiki/ });
+    assert.equal(
+      await wiki.getAttribute("href"),
+      "https://www.reddit.com/r/printers/wiki/index/",
+    );
+    assert.equal(await wiki.getAttribute("target"), "_blank");
+    if (width === 375) await p.keyboard.press("Escape");
+    else await guide.getByRole("button", { name: "Close tips" }).click();
+    await guide.waitFor({ state: "hidden" });
+    assert.ok(await tips.evaluate((el) => document.activeElement === el));
   }
   const dimension = (name: string, n: number) =>
     p
