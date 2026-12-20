@@ -485,206 +485,254 @@
   <main
     class="mx-auto grid max-w-[540px] items-start gap-3.5 p-3 min-[781px]:max-w-[980px] min-[781px]:grid-cols-[1.45fr_1fr] min-[781px]:gap-5 min-[781px]:p-4 min-[781px]:pt-6"
   >
-    <section
-      class="grid min-w-0 rounded-[20px] border-2 border-slate-200 bg-white p-3.5 shadow-md min-[781px]:p-5 gap-3.5"
-    >
-      <h2
-        class="flex items-center gap-2 text-xl font-black tracking-tight text-slate-800"
+    <div class="contents min-[781px]:grid min-w-0 gap-2">
+      <section
+        class="grid min-w-0 rounded-[20px] border-2 border-slate-200 bg-white p-3.5 shadow-md min-[781px]:p-5 gap-3.5"
       >
-        <Picture /> Binder preview
-        <small
-          class="ml-auto flex items-center gap-2 text-[13px] font-semibold tracking-normal text-slate-500"
+        <h2
+          class="flex items-center gap-2 text-xl font-black tracking-tight text-slate-800"
         >
-          {settings.cols} × {settings.rows}
-        </small>
-      </h2>
-      <input
-        hidden
-        multiple
-        bind:this={input}
-        type="file"
-        accept="image/*"
-        onchange={() => {
-          openFiles(input.files);
-          input.value = "";
-        }}
-      />
-      {#if loading}<p role="status" class="text-sm text-slate-600">
-          Loading images…
-        </p>{/if}
-      {#if active}
-        <div class="grid min-w-0 gap-2">
-          <div class="flex min-w-0 items-center gap-2">
-            <strong class="shrink-0">{selected + 1} / {photos.length}</strong>
-            <span class="min-w-0 flex-1 truncate text-sm" title={active.name}>
-              {active.name}
-            </span>
-            <button
-              class="ml-auto flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border-2 border-slate-300 px-2 py-1 text-sm font-bold hover:border-red-400"
-              disabled={loading || busy}
-              onclick={() => input.click()}
+          <Picture /> Binder preview
+          <small
+            class="ml-auto flex items-center gap-2 text-[13px] font-semibold tracking-normal text-slate-500"
+          >
+            {settings.cols} × {settings.rows}
+          </small>
+        </h2>
+        <input
+          hidden
+          multiple
+          bind:this={input}
+          type="file"
+          accept="image/*"
+          onchange={() => {
+            openFiles(input.files);
+            input.value = "";
+          }}
+        />
+        {#if loading}<p role="status" class="text-sm text-slate-600">
+            Loading images…
+          </p>{/if}
+        {#if active}
+          <div class="grid min-w-0 gap-2">
+            <div class="flex min-w-0 items-center gap-2">
+              <strong class="shrink-0">{selected + 1} / {photos.length}</strong>
+              <span class="min-w-0 flex-1 truncate text-sm" title={active.name}>
+                {active.name}
+              </span>
+              <button
+                class="ml-auto flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border-2 border-slate-300 px-2 py-1 text-sm font-bold hover:border-red-400"
+                disabled={loading || busy}
+                onclick={() => input.click()}
+              >
+                <Plus size={16} />Add images
+              </button>
+              <button
+                class="shrink-0 cursor-pointer rounded-lg p-1.5 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+                aria-label="Duplicate selected image"
+                title="Duplicate image with settings"
+                disabled={loading || busy}
+                onclick={duplicate}
+              >
+                <Copy size={18} />
+              </button>
+              <button
+                class="shrink-0 cursor-pointer rounded-lg p-1.5 hover:bg-red-50 hover:text-red-600"
+                aria-label="Remove selected image"
+                disabled={loading || busy}
+                onclick={remove}
+              >
+                <Trash2 size={18} />
+              </button>
+            </div>
+            {#if photos.length > 1}
+              <div
+                class="flex max-h-36 flex-wrap gap-2 overflow-auto"
+                role="group"
+                aria-label="Imported images"
+              >
+                {#each photos as photo, index (photo)}
+                  <button
+                    aria-pressed={selected === index}
+                    aria-label={"Edit image " + (index + 1) + ": " + photo.name}
+                    title={photo.name}
+                    class="relative size-14 cursor-pointer overflow-hidden rounded-lg border-3 border-slate-200 bg-slate-50 aria-pressed:border-red-500"
+                    onclick={() => (selected = index)}
+                  >
+                    <img
+                      class="size-full object-contain"
+                      src={photo.thumbnail}
+                      alt=""
+                    />
+                    <span
+                      class="absolute inset-x-0 bottom-0 flex justify-between bg-slate-800/85 px-1 text-[11px] text-white"
+                    >
+                      {index + 1}<span>
+                        {photo.layout.cols}×{photo.layout.rows}
+                      </span>
+                    </span>
+                  </button>
+                {/each}
+              </div>
+              <p class="text-sm text-slate-600">
+                Each image has its own grid, cuts and crop. Pocket size is shared.
+              </p>
+            {/if}
+          </div>
+        {/if}
+        <div
+          class="relative grid min-h-[260px] place-items-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 bg-[radial-gradient(circle,var(--color-slate-300)_1px,transparent_1.5px)] bg-size-[16px_16px] bg-center p-4"
+        >
+          <canvas
+            bind:this={canvas}
+            class={[
+              "rounded-md",
+              source && "touch-none cursor-grab active:cursor-grabbing",
+            ]}
+            aria-label="Binder preview. Use arrow keys to move the picture."
+            tabindex={source ? 0 : -1}
+            style:width={"min(100%, " +
+              (480 * grid.width) / grid.height +
+              "px)"}
+            onpointerdown={(e) => {
+              if (source) {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
+              }
+            }}
+            onpointermove={move}
+            onlostpointercapture={(e) => pointers.delete(e.pointerId)}
+            onwheel={(e) => {
+              if (source) {
+                e.preventDefault();
+                adjust(
+                  zoom * Math.exp(-e.deltaY * 0.0015),
+                  e.offsetX / e.currentTarget.clientWidth,
+                  e.offsetY / e.currentTarget.clientHeight,
+                );
+              }
+            }}
+            onkeydown={(e) => {
+              const arrows: Record<string, number[]> = {
+                ArrowLeft: [-1, 0],
+                ArrowRight: [1, 0],
+                ArrowDown: [0, 1],
+                ArrowUp: [0, -1],
+              };
+              const delta = arrows[e.key];
+              if (delta && source) {
+                e.preventDefault();
+                adjust(zoom, 0.5, 0.5, delta[0] * 0.03, delta[1] * 0.03);
+              }
+            }}
+          ></canvas>
+          {#if !source}<div
+              class="grid min-w-0 rounded-[20px] border-2 border-slate-200 bg-white p-3.5 shadow-md min-[781px]:p-5 absolute gap-2 text-center text-sm font-semibold text-slate-600"
             >
-              <Plus size={16} />Add images
-            </button>
+              <button
+                class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-4 border-red-600 bg-red-500 px-4 py-2 text-base text-white enabled:hover:bg-red-600"
+                onclick={() => input.click()}
+              >
+                <Upload size={19} />Choose images
+              </button>or drop images here
+            </div>{/if}
+        </div>
+        <input
+          hidden
+          type="file"
+          accept="image/*"
+          bind:this={replacement}
+          onchange={() => {
+            openFiles(replacement.files, true);
+            replacement.value = "";
+          }}
+        />
+        {#if source && frame}
+          <p class="text-sm text-slate-600">
+            Drag to position · Scroll or pinch to zoom · {Math.round(frame.dpi)} DPI
+            {frame.dpi < 170 ? "(may print soft)" : ""}
+          </p>
+          <div
+            class="flex items-center gap-2 max-[781px]:text-sm [&_svg]:max-w-[17px] max-[391px]:[&_svg]:hidden"
+          >
             <button
-              class="shrink-0 cursor-pointer rounded-lg p-1.5 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
-              aria-label="Duplicate selected image"
-              title="Duplicate image with settings"
+              class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-3 border-slate-300 bg-white p-1.5 enabled:hover:border-slate-400 enabled:hover:bg-slate-100"
               disabled={loading || busy}
-              onclick={duplicate}
+              onclick={() => replacement.click()}
             >
-              <Copy size={18} />
-            </button>
-            <button
-              class="shrink-0 cursor-pointer rounded-lg p-1.5 hover:bg-red-50 hover:text-red-600"
-              aria-label="Remove selected image"
-              disabled={loading || busy}
-              onclick={remove}
+              <Upload />Replace
+            </button><button
+              class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-3 border-slate-300 bg-white p-1.5 enabled:hover:border-slate-400 enabled:hover:bg-slate-100"
+              onclick={() =>
+                source && Object.assign(active, transform(source, true))}
             >
-              <Trash2 size={18} />
+              <RotateCw />Rotate
+            </button><button
+              class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-3 border-slate-300 bg-white p-1.5 enabled:hover:border-slate-400 enabled:hover:bg-slate-100"
+              onclick={reset}
+            >
+              <Undo2 />Reset
             </button>
           </div>
-          {#if photos.length > 1}
-            <div
-              class="flex max-h-36 flex-wrap gap-2 overflow-auto"
-              role="group"
-              aria-label="Imported images"
+          <label class="flex items-center gap-2 font-semibold">
+            Zoom <input
+              class="min-w-0 flex-1 accent-red-600"
+              type="range"
+              min="1"
+              max="8"
+              step=".01"
+              value={zoom}
+              oninput={(e) => adjust(+e.currentTarget.value)}
+            />{zoom.toFixed(1)}×
+          </label>
+        {/if}
+        {#if error}<p class="text-sm text-red-700" role="alert">{error}</p>{/if}
+      </section>
+      <div class="@container max-[781px]:order-last">
+        <div class="grid gap-1.5 min-[781px]:gap-2 min-[781px]:@min-[440px]:grid-cols-2">
+          {#each [
+            {
+              title: "Play PkmnGuessr",
+              tagline: "Can you guess today’s Pokémon?",
+              href: "https://pkmnguessr.jessseee.com/",
+              icon: "/pkmnguessr.png",
+            },
+            {
+              title: "Try the Michi Method",
+              tagline: "Binder ideas by @peeplop",
+              href: "https://www.instagram.com/peeplop/",
+              icon: "/piplup.png",
+            },
+          ] as callout}
+            <a
+              href={callout.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="@container/link flex min-h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-sm font-bold shadow-sm transition-colors min-[781px]:py-2 min-[781px]:text-[15px] hover:border-red-400 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
             >
-              {#each photos as photo, index (photo)}
-                <button
-                  aria-pressed={selected === index}
-                  aria-label={"Edit image " + (index + 1) + ": " + photo.name}
-                  title={photo.name}
-                  class="relative size-14 cursor-pointer overflow-hidden rounded-lg border-3 border-slate-200 bg-slate-50 aria-pressed:border-red-500"
-                  onclick={() => (selected = index)}
-                >
-                  <img
-                    class="size-full object-contain"
-                    src={photo.thumbnail}
-                    alt=""
-                  />
-                  <span
-                    class="absolute inset-x-0 bottom-0 flex justify-between bg-slate-800/85 px-1 text-[11px] text-white"
-                  >
-                    {index + 1}<span>
-                      {photo.layout.cols}×{photo.layout.rows}
-                    </span>
-                  </span>
-                </button>
-              {/each}
-            </div>
-            <p class="text-sm text-slate-600">
-              Each image has its own grid, cuts and crop. Pocket size is shared.
-            </p>
-          {/if}
+              <span class="size-6 shrink-0 overflow-hidden rounded-full">
+                <img
+                  src={callout.icon}
+                  alt=""
+                  class={[
+                    "size-full origin-top object-cover object-top",
+                    callout.icon === "/piplup.png" && "scale-125",
+                  ]}
+                />
+              </span>
+              <span class="flex flex-1 flex-col items-center leading-tight min-[781px]:items-start @min-[380px]/link:flex-row-reverse @min-[380px]/link:items-center @min-[380px]/link:justify-between">
+                <span class="block text-xs font-medium text-slate-600">
+                  {callout.tagline}
+                </span>
+                {callout.title}
+              </span>
+              <ArrowUpRight size={17} class="shrink-0" aria-hidden="true" />
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+          {/each}
         </div>
-      {/if}
-      <div
-        class="relative grid min-h-[260px] place-items-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 bg-[radial-gradient(circle,var(--color-slate-300)_1px,transparent_1.5px)] bg-size-[16px_16px] bg-center p-4"
-      >
-        <canvas
-          bind:this={canvas}
-          class={[
-            "rounded-md",
-            source && "touch-none cursor-grab active:cursor-grabbing",
-          ]}
-          aria-label="Binder preview. Use arrow keys to move the picture."
-          tabindex={source ? 0 : -1}
-          style:width={"min(100%, " + (480 * grid.width) / grid.height + "px)"}
-          onpointerdown={(e) => {
-            if (source) {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              pointers.set(e.pointerId, [e.offsetX, e.offsetY]);
-            }
-          }}
-          onpointermove={move}
-          onlostpointercapture={(e) => pointers.delete(e.pointerId)}
-          onwheel={(e) => {
-            if (source) {
-              e.preventDefault();
-              adjust(
-                zoom * Math.exp(-e.deltaY * 0.0015),
-                e.offsetX / e.currentTarget.clientWidth,
-                e.offsetY / e.currentTarget.clientHeight,
-              );
-            }
-          }}
-          onkeydown={(e) => {
-            const arrows: Record<string, number[]> = {
-              ArrowLeft: [-1, 0],
-              ArrowRight: [1, 0],
-              ArrowDown: [0, 1],
-              ArrowUp: [0, -1],
-            };
-            const delta = arrows[e.key];
-            if (delta && source) {
-              e.preventDefault();
-              adjust(zoom, 0.5, 0.5, delta[0] * 0.03, delta[1] * 0.03);
-            }
-          }}
-        ></canvas>
-        {#if !source}<div
-            class="grid min-w-0 rounded-[20px] border-2 border-slate-200 bg-white p-3.5 shadow-md min-[781px]:p-5 absolute gap-2 text-center text-sm font-semibold text-slate-600"
-          >
-            <button
-              class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-4 border-red-600 bg-red-500 px-4 py-2 text-base text-white enabled:hover:bg-red-600"
-              onclick={() => input.click()}
-            >
-              <Upload size={19} />Choose images
-            </button>or drop images here
-          </div>{/if}
       </div>
-      <input
-        hidden
-        type="file"
-        accept="image/*"
-        bind:this={replacement}
-        onchange={() => {
-          openFiles(replacement.files, true);
-          replacement.value = "";
-        }}
-      />
-      {#if source && frame}
-        <p class="text-sm text-slate-600">
-          Drag to position · Scroll or pinch to zoom · {Math.round(frame.dpi)} DPI
-          {frame.dpi < 170 ? "(may print soft)" : ""}
-        </p>
-        <div
-          class="flex items-center gap-2 max-[781px]:text-sm [&_svg]:max-w-[17px] max-[391px]:[&_svg]:hidden"
-        >
-          <button
-            class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-3 border-slate-300 bg-white p-1.5 enabled:hover:border-slate-400 enabled:hover:bg-slate-100"
-            disabled={loading || busy}
-            onclick={() => replacement.click()}
-          >
-            <Upload />Replace
-          </button><button
-            class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-3 border-slate-300 bg-white p-1.5 enabled:hover:border-slate-400 enabled:hover:bg-slate-100"
-            onclick={() =>
-              source && Object.assign(active, transform(source, true))}
-          >
-            <RotateCw />Rotate
-          </button><button
-            class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-3 border-slate-300 bg-white p-1.5 enabled:hover:border-slate-400 enabled:hover:bg-slate-100"
-            onclick={reset}
-          >
-            <Undo2 />Reset
-          </button>
-        </div>
-        <label class="flex items-center gap-2 font-semibold">
-          Zoom <input
-            class="min-w-0 flex-1 accent-red-600"
-            type="range"
-            min="1"
-            max="8"
-            step=".01"
-            value={zoom}
-            oninput={(e) => adjust(+e.currentTarget.value)}
-          />{zoom.toFixed(1)}×
-        </label>
-      {/if}
-      {#if error}<p class="text-sm text-red-700" role="alert">{error}</p>{/if}
-    </section>
+    </div>
     <aside class="grid min-w-0 gap-3.5">
       <section
         class="grid min-w-0 rounded-[20px] border-2 border-slate-200 bg-white p-3.5 shadow-md min-[781px]:p-5 gap-3.5"
