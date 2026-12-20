@@ -93,8 +93,18 @@ try {
   const image1 = p.getByRole("button", { name: /Edit image 1/ });
   const image2 = p.getByRole("button", { name: /Edit image 2/ });
   await image2.waitFor();
+  const navigation = p.getByRole("group", { name: "Image navigation" });
+  const previous = navigation.getByRole("button", { name: "Previous image" });
+  const next = navigation.getByRole("button", { name: "Next image" });
   for (const width of [1280, 781, 375, 320]) {
     await p.setViewportSize({ width, height: 850 });
+    assert.equal(await navigation.isVisible(), width < 781);
+    if (width < 781) {
+      for (const arrow of [previous, next]) {
+        const box = await arrow.boundingBox();
+        assert.ok(box && box.width >= 44 && box.height >= 44);
+      }
+    }
     const inside = await p
       .getByRole("button", { name: "Remove selected image" })
       .evaluate((button) => {
@@ -108,9 +118,13 @@ try {
   }
   const zoom = p.getByRole("slider");
   await zoom.fill("2");
-  await image2.click();
+  assert.ok(await previous.isDisabled());
+  await next.click();
+  assert.ok(await next.isDisabled());
+  assert.equal(await image2.getAttribute("aria-pressed"), "true");
   assert.equal(await zoom.inputValue(), "1");
-  await image1.click();
+  await previous.click();
+  assert.equal(await image1.getAttribute("aria-pressed"), "true");
   assert.equal(await zoom.inputValue(), "2");
   assert.equal(
     await p.evaluate(() => document.documentElement.scrollWidth),

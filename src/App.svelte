@@ -1,6 +1,8 @@
 <script lang="ts">
   import {
     ArrowUpRight,
+    ChevronLeft,
+    ChevronRight,
     Info,
     X,
     Layers,
@@ -516,7 +518,9 @@
         {#if active}
           <div class="grid min-w-0 gap-2">
             <div class="flex min-w-0 items-center gap-2">
-              <strong class="shrink-0">{selected + 1} / {photos.length}</strong>
+              <strong class={["shrink-0", photos.length > 1 && "max-[781px]:hidden"]}>
+                {selected + 1} / {photos.length}
+              </strong>
               <span class="min-w-0 flex-1 truncate text-sm" title={active.name}>
                 {active.name}
               </span>
@@ -574,9 +578,29 @@
                   </button>
                 {/each}
               </div>
-              <p class="text-sm text-slate-600">
-                Each image has its own grid, cuts and crop. Pocket size is shared.
-              </p>
+              <div
+                role="group"
+                aria-label="Image navigation"
+                class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 min-[781px]:hidden [&_button]:grid [&_button]:h-8 [&_button]:cursor-pointer [&_button]:place-items-center [&_button]:rounded-xl [&_button]:border-2 [&_button]:border-slate-300 [&_button]:enabled:active:bg-slate-100 [&_button]:disabled:cursor-default [&_button]:disabled:opacity-40"
+              >
+                <button
+                  aria-label="Previous image"
+                  disabled={selected === 0 || loading || busy}
+                  onclick={() => selected--}
+                >
+                  <ChevronLeft size={26} />
+                </button>
+                <span role="status" class="text-sm font-bold tabular-nums">
+                  Image {selected + 1} of {photos.length}
+                </span>
+                <button
+                  aria-label="Next image"
+                  disabled={selected === photos.length - 1 || loading || busy}
+                  onclick={() => selected++}
+                >
+                  <ChevronRight size={26} />
+                </button>
+              </div>
             {/if}
           </div>
         {/if}
