@@ -739,22 +739,26 @@
                 aria-label="Print sheet preview"
                 class="w-full bg-white shadow-sm"
               ></canvas>
-              <div class="flex items-center justify-between">
-                <button
-                  class="cursor-pointer rounded-lg border-2 border-slate-300 bg-white px-2 py-1 disabled:opacity-40"
+              <div
+                role="group"
+                aria-label="Print sheet navigation"
+                class="grid grid-cols-[1fr_auto_1fr] items-center gap-3"
+              >
+                <ArrowButton
+                  direction="left"
+                  label="Previous sheet"
                   disabled={currentSheet === 0}
                   onclick={() => (sheetIndex = currentSheet - 1)}
-                >
-                  Previous
-                </button>
-                {currentSheet + 1} / {plan.pages.length}
-                <button
-                  class="cursor-pointer rounded-lg border-2 border-slate-300 bg-white px-2 py-1 disabled:opacity-40"
+                />
+                <span role="status" class="font-bold tabular-nums">
+                  {currentSheet + 1} / {plan.pages.length}
+                </span>
+                <ArrowButton
+                  direction="right"
+                  label="Next sheet"
                   disabled={currentSheet === plan.pages.length - 1}
                   onclick={() => (sheetIndex = currentSheet + 1)}
-                >
-                  Next
-                </button>
+                />
               </div>
             </div>
           </details>

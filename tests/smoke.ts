@@ -192,8 +192,14 @@ try {
   await link.click();
   await p.locator("select").last().selectOption("A4");
   await p.getByText("Preview print sheets").click();
-  await p.getByText("Next", { exact: true }).click();
-  await p.getByText("Previous", { exact: true }).click();
+  const sheets = p.getByRole("group", { name: "Print sheet navigation" });
+  const back = sheets.getByRole("button", { name: "Previous sheet" });
+  const forward = sheets.getByRole("button", { name: "Next sheet" });
+  assert.ok(await back.isDisabled());
+  await forward.click();
+  assert.equal(await sheets.getByRole("status").innerText(), "2 / 3");
+  await back.click();
+  assert.equal(await sheets.getByRole("status").innerText(), "1 / 3");
   const wait = p.waitForEvent("download");
   await p.getByText("Download PDF").click();
   await (await wait).saveAs("/tmp/slicer-test.pdf");
