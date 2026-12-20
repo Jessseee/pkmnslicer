@@ -698,30 +698,30 @@
               Image {selected + 1}
             </span>{/if}
         </h2>
-        {#each ["Columns", "Rows"] as field, j}
-          <div
-            class="flex items-center gap-2 max-[781px]:text-sm"
-            role="group"
-            aria-label={field}
-          >
-            <strong class="w-19">{field}</strong>
-            {#each [1, 2, 3, 4] as n}
-              <button
-                class="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 font-bold disabled:cursor-default disabled:opacity-50 rounded-xl border-3 border-slate-300 bg-white p-1.5 aria-pressed:border-red-400 aria-pressed:bg-red-50 aria-pressed:text-red-600 enabled:aria-[pressed=false]:hover:border-slate-400 enabled:aria-[pressed=false]:hover:bg-slate-100"
-                aria-pressed={(j ? settings.rows : settings.cols) === n}
-                onclick={() => {
-                  if ((j ? settings.rows : settings.cols) === n) return;
-                  if (j) settings.rows = n;
-                  else settings.cols = n;
-                  settings.empty = [];
-                  settings.links = [];
-                }}
-              >
-                {n}
-              </button>
-            {/each}
-          </div>
-        {/each}
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          {#each ["Columns", "Rows"] as field, j}
+            <div role="group" aria-label={field}>
+              <strong class="mb-1 block">{field}</strong>
+              <div class="grid grid-cols-4 rounded-xl bg-slate-100 p-0.5">
+                {#each [1, 2, 3, 4] as n}
+                  <button
+                    class="h-8 cursor-pointer rounded-[10px] border-2 border-transparent font-bold hover:bg-slate-200 focus-visible:outline-red-600 aria-pressed:border-red-400 aria-pressed:bg-white aria-pressed:text-red-600"
+                    aria-pressed={(j ? settings.rows : settings.cols) === n}
+                    onclick={() => {
+                      if ((j ? settings.rows : settings.cols) === n) return;
+                      if (j) settings.rows = n;
+                      else settings.cols = n;
+                      settings.empty = [];
+                      settings.links = [];
+                    }}
+                  >
+                    {n}
+                  </button>
+                {/each}
+              </div>
+            </div>
+          {/each}
+        </div>
 
         <div
           class="grid justify-center gap-3"
