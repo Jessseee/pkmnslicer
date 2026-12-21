@@ -575,7 +575,7 @@
   />
   <header class="bg-white shadow-md">
     <nav
-      class="mx-auto flex max-w-[980px] flex-wrap items-center gap-x-1 gap-y-2 p-4 text-xl font-black tracking-tight text-slate-800"
+      class="mx-auto flex max-w-[980px] items-center gap-1 px-3 py-2 text-lg font-black tracking-tight text-slate-800 sm:p-4 sm:text-xl"
     >
       <button
         type="button"
@@ -605,34 +605,38 @@
       </button>
       <h1>PkmnSlicer <span class="sr-only">Pokémon Binder Insert Maker</span></h1>
       <div
-        class="ml-auto flex items-center justify-between gap-3 tracking-normal max-[640px]:order-last max-[640px]:w-full max-[640px]:gap-1"
+        class="ml-auto flex items-center gap-2 tracking-normal sm:gap-3"
       >
         <small
           role="status"
           aria-busy={saving}
-          class="flex items-center gap-1.5 text-xs font-medium text-slate-500 max-[400px]:text-[11px]"
+          class="flex items-center gap-1 text-[11px] font-medium whitespace-nowrap text-slate-500 sm:gap-1.5 sm:text-xs"
         >
           <LockKeyhole size={13} class="shrink-0" />
           {#if restoring}
-            Restoring draft…
+            Restoring…
           {:else if clearing}
-            Clearing draft…
+            Clearing…
           {:else if storageWarning}
-            Progress not saved
+            <span class="max-sm:sr-only">Progress not saved</span>
+            <span aria-hidden="true" class="text-amber-800 sm:hidden">Unsaved</span>
           {:else if showSaving}
             Saving…
           {:else}
-            Progress is stored on your device
+            <span class="max-sm:sr-only">Progress is stored on your device</span>
+            <span aria-hidden="true" class="sm:hidden">{hasDraft ? "Saved" : "On device"}</span>
           {/if}
         </small>
         <button
           type="button"
-          class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-red-300 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 focus-visible:outline-red-600 disabled:cursor-default disabled:border-slate-200 disabled:bg-white disabled:text-slate-400 max-[400px]:px-2"
+          title="Clear draft"
+          class="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-red-300 text-xs font-bold text-red-600 hover:bg-red-50 focus-visible:outline-red-600 disabled:cursor-default disabled:border-slate-200 disabled:bg-white disabled:text-slate-400 sm:size-auto sm:gap-1.5 sm:px-3 sm:py-2"
           disabled={restoring || clearing || loading || busy || (!hasDraft && !(storageWarning && store))}
           aria-haspopup="dialog"
           onclick={() => (confirmClear = true)}
         >
-          <Trash2 size={15} /> Clear draft
+          <Trash2 size={15} class="max-sm:size-[18px]" />
+          <span class="max-sm:sr-only">Clear draft</span>
         </button>
       </div>
       <a
@@ -640,9 +644,9 @@
         target="_blank"
         rel="noreferrer"
         title="View source on GitHub"
-        class="max-[640px]:ml-auto flex items-center gap-1.5 rounded-xl px-2 py-2 text-sm font-bold tracking-normal text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-red-600"
+        class="flex shrink-0 items-center justify-center gap-1.5 rounded-xl p-2 max-sm:size-11 text-sm font-bold tracking-normal text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-red-600"
       >
-        Source
+        <span class="max-sm:sr-only">Source</span>
         <GitFork size={20} aria-hidden="true" />
       </a>
     </nav>

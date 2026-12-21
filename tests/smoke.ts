@@ -19,6 +19,14 @@ try {
       width,
       await p.evaluate(() => document.documentElement.scrollWidth),
     );
+    const header = p.locator("header");
+    const centers = await header.locator("h1, [role=status], button, a").evaluateAll(
+      (items) => items.map((item) => {
+        const { top, height } = item.getBoundingClientRect();
+        return top + height / 2;
+      }),
+    );
+    assert.ok(Math.max(...centers) - Math.min(...centers) < 1, "Single-row header");
     const collector = p.getByRole("link", { name: /TCG Collector/ });
     assert.equal(await collector.getAttribute("href"), "https://www.tcgcollector.com/");
     assert.equal(await p.getByRole("link", { name: /Michi Method/ }).count(), 0);
