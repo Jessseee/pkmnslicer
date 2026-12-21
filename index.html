@@ -23,6 +23,7 @@ limitations under the License.
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/src/style.css" />
     <title>PkmnSlicer | Pokémon Binder Insert Maker</title>
     <meta
       name="description"
@@ -76,11 +77,22 @@ limitations under the License.
   </head>
   <body>
     <div id="app">
-      <h1 class="mx-auto max-w-[980px] py-4 pl-[50px] text-xl font-black tracking-tight text-slate-800">
-        PkmnSlicer <span class="sr-only">Pokémon Binder Insert Maker</span>
-      </h1>
-      <noscript>Enable JavaScript to create printable Pokémon binder inserts in your browser.</noscript>
+      <!-- Match the app header until Svelte mounts. -->
+      <div class="min-h-dvh bg-linear-to-tr from-white to-[#daffff] bg-fixed">
+        <header class="bg-white shadow-md">
+          <div class="mx-auto flex max-w-[980px] items-center gap-1 px-3 py-2 text-lg font-black tracking-tight text-slate-800 sm:p-4 sm:text-xl">
+            <img src="/hm01.png" alt="" width="30" height="30" />
+            <h1 class="flex h-11 items-center">
+              PkmnSlicer <span class="sr-only">Pokémon Binder Insert Maker</span>
+            </h1>
+          </div>
+        </header>
+        <noscript>Enable JavaScript to create printable Pokémon binder inserts in your browser.</noscript>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
+    <!-- Cloudflare Web Analytics -->
+    <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "c53cefca26ab443bb853878bdfcaf8b5"}'></script>
+    <!-- End Cloudflare Web Analytics -->
   </body>
 </html>
