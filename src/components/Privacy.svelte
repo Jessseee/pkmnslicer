@@ -11,9 +11,10 @@
   title="Privacy"
   aria-haspopup="dialog"
   onclick={() => (open = true)}
-  class="absolute bottom-2 left-2 grid size-11 cursor-pointer place-items-center rounded-full text-slate-500 transition-colors hover:bg-white/80 hover:text-slate-800 focus-visible:outline-red-600 min-[1060px]:fixed"
+  class="flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 transition-colors hover:text-slate-800 focus-visible:outline-red-600 min-[781px]:rounded-full min-[781px]:hover:bg-white/80"
 >
-  <ShieldCheck size={17} aria-hidden="true" />
+  <ShieldCheck size={17} class="max-[781px]:size-[15px]" aria-hidden="true" />
+  Privacy
 </button>
 
 <Modal

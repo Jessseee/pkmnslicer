@@ -15,20 +15,28 @@ try {
   const notice = p.getByRole("dialog", { name: "Privacy" });
   const tips = p.getByRole("button", { name: "Print tips" });
   const guide = p.getByRole("dialog", { name: "Artwork & printing tips" });
-  for (const width of [1280, 375, 320]) {
+  for (const width of [1280, 1180, 1179, 375, 320]) {
     await p.setViewportSize({ width, height: 850 });
     assert.equal(
       width,
       await p.evaluate(() => document.documentElement.scrollWidth),
     );
     const header = p.locator("header");
-    const centers = await header.locator("h1, [role=status], button, a").evaluateAll(
+    const centers = await header.locator("h1, [role=status], button, a:visible").evaluateAll(
       (items) => items.map((item) => {
         const { top, height } = item.getBoundingClientRect();
         return top + height / 2;
       }),
     );
     assert.ok(Math.max(...centers) - Math.min(...centers) < 1, "Single-row header");
+    const github = p.locator('a[href="https://github.com/Jessseee/pkmnslicer"]:visible');
+    assert.equal(await github.count(), 1);
+    assert.equal(await github.getAttribute("target"), "_blank");
+    assert.ok((await github.innerText()).startsWith("Source"));
+    assert.ok(await github.evaluate((link, mobile) =>
+      !!link.closest(mobile ? "footer" : "header"), width < 781,
+    ));
+    assert.equal(await privacy.innerText(), "Privacy");
     const collector = p.getByRole("link", { name: /TCG Collector/ });
     assert.equal(await collector.getAttribute("href"), "https://www.tcgcollector.com/");
     assert.equal(await p.getByRole("link", { name: /Michi Method/ }).count(), 0);

@@ -17,6 +17,7 @@
   import ReplaceImage from "./components/ReplaceImage.svelte";
   import SelectField from "./components/SelectField.svelte";
   import {
+    ArrowUpRight,
     GitFork,
     Info,
     Maximize2,
@@ -568,13 +569,27 @@
   }}
 />
 <div
-  class="relative isolate min-h-dvh max-[1060px]:pb-14 bg-linear-to-tr from-white to-[#daffff] bg-fixed text-[15px] leading-normal text-slate-700"
+  class="relative isolate min-h-dvh max-[1180px]:pb-14 bg-linear-to-tr from-white to-[#daffff] bg-fixed text-[15px] leading-normal text-slate-700"
 >
   <img
     class="fixed right-0 bottom-0 -z-10 w-[min(42vw,550px)]"
     src="/pokeball.svg"
     alt=""
   />
+  {#snippet sourceLink(classes: string)}
+    <a
+      href="https://github.com/Jessseee/pkmnslicer"
+      target="_blank"
+      rel="noopener noreferrer"
+      title="View source on GitHub"
+      class={["items-center gap-1 rounded-xl p-2 transition-colors focus-visible:outline-red-600", classes]}
+    >
+      <GitFork size={15} aria-hidden="true" />
+      Source
+      <ArrowUpRight size={12} class="-ml-0.5" aria-hidden="true" />
+      <span class="sr-only">on GitHub (opens in a new tab)</span>
+    </a>
+  {/snippet}
   <header class="bg-white shadow-md">
     <nav
       class="mx-auto flex max-w-[980px] items-center gap-1 px-3 py-2 text-lg font-black tracking-tight text-slate-800 sm:p-4 sm:text-xl"
@@ -619,7 +634,7 @@
           {:else}
             <LockKeyhole size={13} class="shrink-0" />
           {/if}
-          <span class="max-[380px]:sr-only">
+          <span class="max-[350px]:sr-only">
             {#if restoring}
               Restoring…
             {:else if clearing}
@@ -647,16 +662,7 @@
           Clear draft
         </button>
       </div>
-      <a
-        href="https://github.com/Jessseee/pkmnslicer"
-        target="_blank"
-        rel="noreferrer"
-        title="View source on GitHub"
-        class="flex shrink-0 items-center justify-center gap-1.5 rounded-xl p-2 max-sm:size-11 text-sm font-bold tracking-normal text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-red-600"
-      >
-        <span class="max-sm:sr-only">Source</span>
-        <GitFork size={20} aria-hidden="true" />
-      </a>
+      {@render sourceLink("hidden min-[781px]:flex shrink-0 text-sm font-bold tracking-normal text-slate-600 hover:bg-slate-100 hover:text-slate-900")}
     </nav>
   </header>
   <PrintTips bind:this={guide} />
@@ -1136,5 +1142,11 @@
       </div>
     </aside>
   </main>
-  <Privacy />
+  <footer
+    class="absolute bottom-2 left-2 flex items-center gap-2 text-xs font-medium text-slate-500 max-[781px]:right-2 max-[781px]:justify-center min-[1180px]:fixed"
+  >
+    <Privacy />
+    <span aria-hidden="true" class="size-1 rounded-full bg-slate-300 min-[781px]:hidden"></span>
+    {@render sourceLink("flex h-11 hover:text-slate-800 min-[781px]:hidden")}
+  </footer>
 </div>
