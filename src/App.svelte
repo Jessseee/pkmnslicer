@@ -1116,11 +1116,10 @@
           icon="/pkmnguessr.png"
         />
         <Callout
-          title="Try the Michi Method"
-          tagline="Binder ideas by @peeplop"
-          href="https://www.instagram.com/peeplop/"
-          icon="/piplup.png"
-          zoomIcon
+          title="TCG Collector"
+          tagline="Track your Pokémon cards"
+          href="https://www.tcgcollector.com/"
+          icon="/tcgcollector.svg"
         />
       </div>
     </aside>

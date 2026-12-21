@@ -8,6 +8,7 @@
     X,
   } from "@lucide/svelte";
 
+  import Callout from "./Callout.svelte";
   import Modal from "./Modal.svelte";
 
   let visible = $state(false);
@@ -92,6 +93,13 @@
         might turn out soft or pixelated.
       </p>
     </section>
+    <Callout
+      title="Try the Michi Method"
+      tagline="Binder ideas by @peeplop"
+      href="https://www.instagram.com/peeplop/"
+      icon="/piplup.png"
+      zoomIcon
+    />
     <section>
       <h3
         class="mb-1 flex items-center gap-2 text-base font-bold text-slate-800"

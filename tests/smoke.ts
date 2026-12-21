@@ -19,8 +19,15 @@ try {
       width,
       await p.evaluate(() => document.documentElement.scrollWidth),
     );
+    const collector = p.getByRole("link", { name: /TCG Collector/ });
+    assert.equal(await collector.getAttribute("href"), "https://www.tcgcollector.com/");
+    assert.equal(await p.getByRole("link", { name: /Michi Method/ }).count(), 0);
     await tips.click();
     await guide.waitFor();
+    assert.equal(
+      await guide.getByRole("link", { name: /Michi Method/ }).getAttribute("href"),
+      "https://www.instagram.com/peeplop/",
+    );
     assert.ok(await guide.evaluate((el) => el.scrollWidth <= el.clientWidth));
     assert.equal(
       await guide.getByRole("link", { name: /The Art of Pokémon/ }).getAttribute("href"),
