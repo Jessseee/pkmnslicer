@@ -11,6 +11,8 @@ try {
   p.on("pageerror", (e) => errors.push(e));
   await p.goto("http://127.0.0.1:8788");
   await p.locator("canvas").waitFor();
+  const privacy = p.getByRole("button", { name: "Privacy", exact: true });
+  const notice = p.getByRole("dialog", { name: "Privacy" });
   const tips = p.getByRole("button", { name: "Print tips" });
   const guide = p.getByRole("dialog", { name: "Artwork & printing tips" });
   for (const width of [1280, 375, 320]) {
@@ -30,6 +32,18 @@ try {
     const collector = p.getByRole("link", { name: /TCG Collector/ });
     assert.equal(await collector.getAttribute("href"), "https://www.tcgcollector.com/");
     assert.equal(await p.getByRole("link", { name: /Michi Method/ }).count(), 0);
+    const trigger = await privacy.boundingBox();
+    const editor = await p.locator("main").boundingBox();
+    assert.ok(trigger && editor);
+    assert.ok(trigger.x + trigger.width <= editor.x || trigger.y >= editor.y + editor.height);
+    await privacy.click();
+    await notice.waitFor();
+    assert.ok(await notice.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    if (width === 375) await p.keyboard.press("Escape");
+    else if (width === 320) await p.mouse.click(4, 4);
+    else await notice.getByRole("button", { name: "Close privacy" }).click();
+    await notice.waitFor({ state: "hidden" });
+    assert.ok(await privacy.evaluate((el) => document.activeElement === el));
     await tips.click();
     await guide.waitFor();
     assert.equal(
@@ -58,6 +72,7 @@ try {
     );
     assert.equal(await wiki.getAttribute("target"), "_blank");
     if (width === 375) await p.keyboard.press("Escape");
+    else if (width === 1280) await p.mouse.click(4, 4);
     else await guide.getByRole("button", { name: "Close tips" }).click();
     await guide.waitFor({ state: "hidden" });
     assert.ok(await tips.evaluate((el) => document.activeElement === el));
@@ -417,7 +432,17 @@ try {
     assert.ok(await confirmation.evaluate((el) => el.scrollWidth <= el.clientWidth));
     assert.ok(await cancel.evaluate((el) => document.activeElement === el));
     if (width === 320) await cancel.click();
-    else await p.keyboard.press("Escape");
+    else {
+      await confirmation.click({ position: { x: 10, y: 30 } });
+      const bounds = await confirmation.boundingBox();
+      assert.ok(bounds);
+      await p.mouse.move(bounds.x + 5, bounds.y + 30);
+      await p.mouse.down();
+      await p.mouse.move(4, 4);
+      await p.mouse.up();
+      await cancel.click({ trial: true });
+      await p.mouse.click(4, 4);
+    }
     await confirmation.waitFor({ state: "hidden" });
     assert.ok(await clear.evaluate((el) => document.activeElement === el));
     await p.getByRole("button", { name: "Remove selected image" }).waitFor();

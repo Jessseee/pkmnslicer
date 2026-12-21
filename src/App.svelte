@@ -12,6 +12,7 @@
   import PocketOverlay from "./components/PocketOverlay.svelte";
   import Modal from "./components/Modal.svelte";
   import Panel from "./components/Panel.svelte";
+  import Privacy from "./components/Privacy.svelte";
   import PrintTips from "./components/PrintTips.svelte";
   import ReplaceImage from "./components/ReplaceImage.svelte";
   import SelectField from "./components/SelectField.svelte";
@@ -33,6 +34,7 @@
     Printer,
     Image as Picture,
     LockKeyhole,
+    TriangleAlert,
   } from "@lucide/svelte";
   import {
     cutDash,
@@ -566,7 +568,7 @@
   }}
 />
 <div
-  class="isolate min-h-dvh bg-linear-to-tr from-white to-[#daffff] bg-fixed text-[15px] leading-normal text-slate-700"
+  class="relative isolate min-h-dvh max-[1060px]:pb-14 bg-linear-to-tr from-white to-[#daffff] bg-fixed text-[15px] leading-normal text-slate-700"
 >
   <img
     class="fixed right-0 bottom-0 -z-10 w-[min(42vw,550px)]"
@@ -612,31 +614,37 @@
           aria-busy={saving}
           class="flex items-center gap-1 text-[11px] font-medium whitespace-nowrap text-slate-500 sm:gap-1.5 sm:text-xs"
         >
-          <LockKeyhole size={13} class="shrink-0" />
-          {#if restoring}
-            Restoring…
-          {:else if clearing}
-            Clearing…
-          {:else if storageWarning}
-            <span class="max-sm:sr-only">Progress not saved</span>
-            <span aria-hidden="true" class="text-amber-800 sm:hidden">Unsaved</span>
-          {:else if showSaving}
-            Saving…
+          {#if storageWarning}
+            <TriangleAlert size={14} class="shrink-0 text-amber-700" />
           {:else}
-            <span class="max-sm:sr-only">Progress is stored on your device</span>
-            <span aria-hidden="true" class="sm:hidden">{hasDraft ? "Saved" : "On device"}</span>
+            <LockKeyhole size={13} class="shrink-0" />
           {/if}
+          <span class="max-[380px]:sr-only">
+            {#if restoring}
+              Restoring…
+            {:else if clearing}
+              Clearing…
+            {:else if storageWarning}
+              <span class="max-sm:sr-only">Progress not saved</span>
+              <span aria-hidden="true" class="text-amber-800 sm:hidden">Unsaved</span>
+            {:else if showSaving}
+              Saving…
+            {:else}
+              <span class="max-sm:sr-only">Progress is stored on your device</span>
+              <span aria-hidden="true" class="sm:hidden">{hasDraft ? "Saved" : "On device"}</span>
+            {/if}
+          </span>
         </small>
         <button
           type="button"
           title="Clear draft"
-          class="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-red-300 text-xs font-bold text-red-600 hover:bg-red-50 focus-visible:outline-red-600 disabled:cursor-default disabled:border-slate-200 disabled:bg-white disabled:text-slate-400 sm:size-auto sm:gap-1.5 sm:px-3 sm:py-2"
+          class="flex h-11 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-xl px-2 text-xs font-semibold text-slate-600 enabled:hover:bg-red-50 enabled:hover:text-red-600 focus-visible:outline-red-600 disabled:cursor-default disabled:text-slate-400"
           disabled={restoring || clearing || loading || busy || (!hasDraft && !(storageWarning && store))}
           aria-haspopup="dialog"
           onclick={() => (confirmClear = true)}
         >
-          <Trash2 size={15} class="max-sm:size-[18px]" />
-          <span class="max-sm:sr-only">Clear draft</span>
+          <Trash2 size={15} aria-hidden="true" />
+          Clear draft
         </button>
       </div>
       <a
@@ -1128,4 +1136,5 @@
       </div>
     </aside>
   </main>
+  <Privacy />
 </div>

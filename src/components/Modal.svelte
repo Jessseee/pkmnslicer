@@ -22,6 +22,32 @@
 
   function show(dialog: HTMLDialogElement) {
     dialog.showModal();
+
+    // Backdrop clicks target the dialog itself, just like clicks on its padding.
+    function onBackdrop(event: MouseEvent) {
+      if (event.target !== dialog) return false;
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      return (
+        event.clientX < left || event.clientX >= right ||
+        event.clientY < top || event.clientY >= bottom
+      );
+    }
+
+    let startedOutside = false;
+    function start(event: PointerEvent) {
+      startedOutside = event.isPrimary && event.button === 0 && onBackdrop(event);
+    }
+    function finish(event: MouseEvent) {
+      if (startedOutside && onBackdrop(event)) dismiss(event);
+      startedOutside = false;
+    }
+
+    dialog.addEventListener("pointerdown", start);
+    dialog.addEventListener("click", finish);
+    return () => {
+      dialog.removeEventListener("pointerdown", start);
+      dialog.removeEventListener("click", finish);
+    };
   }
 </script>
 
