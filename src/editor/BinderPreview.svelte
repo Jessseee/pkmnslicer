@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { preview } from "../preview.svelte.ts";
   import AutoHeight from "../components/ui/AutoHeight.svelte";
 
   import PocketOverlay from "./PocketOverlay.svelte";
@@ -7,14 +8,13 @@
   import type { Editor } from "./editor.svelte.ts";
   let { editor }: { editor: Editor } = $props();
 
-  let canvas = $state<HTMLCanvasElement>();
   const { grid, settings } = $derived(editor);
   const editingPockets = $derived(editor.data.editingPockets);
   const source = $derived(editor.active?.source);
   const gesture = $derived(gestures(editor));
-  $effect(() => {
-    if (canvas) drawBinder(canvas, grid, settings, source, editor.frame);
-  });
+  const renderBinder = preview((canvas) =>
+    drawBinder(canvas, grid, settings, source, editor.frame),
+  );
 </script>
 
 <AutoHeight>
@@ -26,7 +26,7 @@
       style:width={"min(100%, " + (480 * grid.width) / grid.height + "px)"}
     >
       <canvas
-        bind:this={canvas}
+        {@attach renderBinder}
         class={[
           "block w-full rounded-md",
           source &&

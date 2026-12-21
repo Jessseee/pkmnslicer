@@ -90,3 +90,28 @@ scenario(
     }
   },
 );
+
+scenario(
+  "previews repaint when a tab regains focus or its canvas is restored",
+  async (page) => {
+    await importImages(page);
+    await page.getByText("Preview print sheets").click();
+    const previews = page.locator("canvas");
+    assert.equal(await previews.count(), 2);
+
+    for (const event of ["focus", "contextrestored"]) {
+      const restored = await previews.evaluateAll(async (nodes, event) => {
+        const canvases = nodes as HTMLCanvasElement[];
+        const before = canvases.map((canvas) => canvas.toDataURL());
+        // Simulate the browser discarding the bitmaps during a window move.
+        for (const canvas of canvases) canvas.width = canvas.width;
+        if (event === "focus") window.dispatchEvent(new Event(event));
+        else
+          for (const canvas of canvases) canvas.dispatchEvent(new Event(event));
+        await new Promise(requestAnimationFrame);
+        return canvases.every((canvas, i) => canvas.toDataURL() === before[i]);
+      }, event);
+      assert.ok(restored, event);
+    }
+  },
+);

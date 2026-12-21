@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { preview } from "../preview.svelte.ts";
   import { ChevronRight, Maximize2, X } from "@lucide/svelte";
   import Pagination from "../components/ui/Pagination.svelte";
   import Modal from "../components/ui/Modal.svelte";
@@ -7,26 +8,24 @@
   import type { Editor } from "../editor/editor.svelte.ts";
   let { editor, mark }: { editor: Editor; mark?: HTMLCanvasElement } = $props();
   const plan = $derived(editor.plan);
-  let inlineCanvas = $state<HTMLCanvasElement>();
-  let largeCanvas = $state<HTMLCanvasElement>();
 
   let expanded = $state(false);
   const currentSheet = $derived(
     Math.min(editor.data.sheetIndex, plan.pages.length - 1),
   );
-  $effect(() => {
-    const canvas = expanded ? largeCanvas : inlineCanvas;
-    if (canvas)
+  const renderSheet = (large: boolean) =>
+    preview((canvas) => {
+      if (expanded !== large) return;
       drawSheet(
         canvas,
         editor.data.photos,
         plan,
         currentSheet,
-        expanded,
+        large,
         editor.data.lines,
         mark,
       );
-  });
+    });
 </script>
 
 <svelte:window
@@ -64,7 +63,7 @@
 {#if editor.data.showSheets}
   <div class="grid gap-2 rounded-xl bg-slate-100 p-3 text-sm">
     <canvas
-      bind:this={inlineCanvas}
+      {@attach renderSheet(false)}
       aria-label="Print sheet preview"
       class="w-full bg-white shadow-sm"
     ></canvas>
@@ -94,7 +93,7 @@
   </div>
   <div class="min-h-0 min-w-0 p-2 sm:p-4">
     <canvas
-      bind:this={largeCanvas}
+      {@attach renderSheet(true)}
       aria-label="Full size print sheet"
       class="block h-full w-full object-contain drop-shadow-md"
     ></canvas>
