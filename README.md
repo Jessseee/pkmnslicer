@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://pkmnslicer.pages.dev/">
+  <a href="https://pkmnslicer.jessseee.com/">
     <img src="readme-banner.png" alt="PkmnSlicer">
   </a>
 </h1>

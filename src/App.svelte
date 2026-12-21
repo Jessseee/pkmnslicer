@@ -603,7 +603,7 @@
           HM01 - Cut
         </span>
       </button>
-      PkmnSlicer
+      <h1>PkmnSlicer <span class="sr-only">Pokémon Binder Insert Maker</span></h1>
       <div
         class="ml-auto flex items-center justify-between gap-3 tracking-normal max-[640px]:order-last max-[640px]:w-full max-[640px]:gap-1"
       >
