@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Link, Plus } from "@lucide/svelte";
-  import type { imageGrid, PocketLayout } from "../layout.ts";
+  import type { ImageGrid } from "../print/layout.ts";
+  import type { PocketLayout } from "../types.ts";
 
   let {
     layout,
@@ -9,7 +10,7 @@
     onLink,
   }: {
     layout: PocketLayout;
-    grid: ReturnType<typeof imageGrid>;
+    grid: ImageGrid;
     onPocket: (index: number) => void;
     onLink: (index: number) => void;
   } = $props();

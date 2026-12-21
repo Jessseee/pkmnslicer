@@ -1,27 +1,24 @@
-import { papers, sizes, type PocketLayout } from "./layout.ts";
+import { papers, sizes } from "../settings.ts";
+import type { EditorState, Photo, PocketLayout } from "../types.ts";
 
-export type Photo = {
-  layout: PocketLayout;
-  name: string;
-  source: HTMLCanvasElement;
-  thumbnail: string;
-  zoom: number;
-  cx: number;
-  cy: number;
-};
-
-export type Draft<T = HTMLCanvasElement> = {
+export type Draft<T = HTMLCanvasElement> = Omit<EditorState, "photos"> & {
   photos: (Omit<Photo, "source" | "thumbnail"> & { source: T })[];
-  defaults: PocketLayout;
-  selected: number;
-  size: keyof typeof sizes;
-  paper: keyof typeof papers;
-  align: boolean;
-  lines: boolean;
-  editingPockets: boolean;
-  showSheets: boolean;
-  sheetIndex: number;
 };
+
+export class DraftConflict extends Error {
+  readonly revision: string | undefined;
+  get cleared() {
+    return this.revision === undefined;
+  }
+  constructor(current: unknown) {
+    super("Draft changed in another tab");
+    this.revision = revisionOf(current);
+  }
+}
+
+function revisionOf(token: unknown) {
+  return typeof token === "string" ? token : undefined;
+}
 
 function validLayout({ rows, cols, empty, links }: PocketLayout) {
   return (
@@ -108,9 +105,8 @@ export async function openDraft() {
     if (!records.size) return;
     const draft = records.get("editor") as Draft<string>;
     const token = records.get("revision");
-    if (typeof token !== "string" || !valid(draft))
-      throw new Error("Invalid draft");
-    revision = token;
+    revision = revisionOf(token);
+    if (!revision || !valid(draft)) throw new Error("Invalid draft");
     const sources = new Map<string, HTMLCanvasElement>();
     for (const { source } of draft.photos) {
       if (sources.has(source)) continue;
@@ -131,7 +127,7 @@ export async function openDraft() {
     };
   }
 
-  async function save(draft: Draft) {
+  async function save(draft: Draft, overwrite?: DraftConflict) {
     const added = new Map<string, HTMLCanvasElement>();
     const photos = draft.photos.map(({ source, ...photo }) => {
       let id = ids.get(source);
@@ -139,48 +135,69 @@ export async function openDraft() {
         id = crypto.randomUUID();
         ids.set(source, id);
       }
-      if (!saved.has(id)) added.set(id, source);
+      if (overwrite || !saved.has(id)) added.set(id, source);
       return { ...photo, source: id };
     });
     const blobs = new Map<string, Blob>();
     for (const [id, canvas] of added) blobs.set(id, await png(canvas));
     const next = new Set(photos.map((p) => p.source));
     const token = crypto.randomUUID();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction("draft", "readwrite");
-      const store = tx.objectStore("draft");
-      const current = store.get("revision");
-      current.onsuccess = () => {
-        // A stale tab must not resurrect images deleted in another tab.
-        if (current.result !== revision) {
-          reject(new Error("Draft changed in another tab"));
-          tx.abort();
-          return;
-        }
-        for (const id of saved) if (!next.has(id)) store.delete(id);
-        for (const [id, blob] of blobs) store.put(blob, id);
-        store.put({ ...draft, photos }, "editor");
-        store.put(token, "revision");
-      };
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error);
+    // Another tab may have removed our images. Replace all records atomically.
+    await write(overwrite ? overwrite.revision : revision, (store) => {
+      if (overwrite) store.clear();
+      else for (const id of saved) if (!next.has(id)) store.delete(id);
+      for (const [id, blob] of blobs) store.put(blob, id);
+      store.put({ ...draft, photos }, "editor");
+      store.put(token, "revision");
     });
     saved = next;
     revision = token;
   }
 
-  function clear() {
+  function write(
+    expected: string | undefined,
+    change: (store: IDBObjectStore) => void,
+  ) {
     return new Promise<void>((resolve, reject) => {
       const tx = db.transaction("draft", "readwrite");
-      tx.objectStore("draft").clear();
-      tx.oncomplete = () => {
-        saved.clear();
-        revision = undefined;
-        resolve();
+      const store = tx.objectStore("draft");
+      const current = store.get("revision");
+      current.onsuccess = () => {
+        // Check and modify in the same transaction, including for clears.
+        if (revisionOf(current.result) !== expected) {
+          reject(new DraftConflict(current.result));
+          tx.abort();
+          return;
+        }
+        change(store);
       };
+      tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
     });
   }
 
-  return { restore, save, clear, close: () => db.close() };
+  async function clear() {
+    await write(revision, (store) => store.clear());
+    saved.clear();
+    revision = undefined;
+  }
+
+  // Check only the revision when returning to a tab. Writes still check atomically.
+  function checkRevision() {
+    const expected = revision;
+    return new Promise<void>((resolve, reject) => {
+      const request = db
+        .transaction("draft")
+        .objectStore("draft")
+        .get("revision");
+      request.onsuccess = () => {
+        if (revision === expected && revisionOf(request.result) !== expected)
+          reject(new DraftConflict(request.result));
+        else resolve();
+      };
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  return { restore, save, clear, checkRevision, close: () => db.close() };
 }

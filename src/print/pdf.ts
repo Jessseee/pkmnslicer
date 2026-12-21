@@ -1,19 +1,21 @@
-import { watermark } from "./watermark.ts";
+import { sheetLabel, watermark, watermarkLeft } from "./watermark.ts";
 import {
   cutDash,
   cutGuides,
   pdfGuidePoints,
   scissorsPath,
-  type layout,
-} from "./layout.ts";
-import { PDFDocument, grayscale } from "pdf-lib";
+} from "./cutGuides.ts";
+import type { PrintPlan } from "./layout.ts";
+import { PDFDocument, grayscale, type PDFImage } from "pdf-lib";
+import { sourceRect, type Frame } from "../editor/crop.ts";
+import { prepareCanvas } from "../canvas.ts";
+
 export async function download(
   images: {
     source: HTMLCanvasElement;
-    frame: { x: number; y: number; dpi: number };
+    frame: Frame;
   }[],
-  { pages, pw, ph, h, paper }: ReturnType<typeof layout>,
-
+  { pages, pw, ph, h, paper }: PrintPlan,
   lines: boolean,
   mark?: HTMLCanvasElement,
 ) {
@@ -21,34 +23,34 @@ export async function download(
 
   const logo = mark && (await pdf.embedPng(mark.toDataURL()));
   const canvas = document.createElement("canvas");
+  const cache = new Map<HTMLCanvasElement, Map<string, PDFImage>>();
   for (const sheet of pages) {
     const page = pdf.addPage([pw * 72, ph * 72]);
     for (const p of sheet) {
-      const {
-        source,
-        frame: { x, y, dpi },
-      } = images[p.image];
-      const resolution = Math.max(150, Math.min(300, dpi));
-      canvas.width = Math.round(p.printWidth * resolution);
-      canvas.height = Math.round(h * resolution);
-      const ctx = canvas.getContext("2d")!;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(
-        source,
-        x + p.x * dpi,
-        y + p.y * dpi,
-        p.cropWidth * dpi,
-        p.cropHeight * dpi,
-        0,
-        0,
-        canvas.width,
-        canvas.height,
-      );
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/jpeg", 0.94),
-      );
-      if (!blob) throw new Error("Image encoding failed");
-      const image = await pdf.embedJpg(await blob.arrayBuffer());
+      const { source, frame } = images[p.image];
+      const resolution = Math.max(150, Math.min(300, frame.dpi));
+      const width = Math.round(p.printWidth * resolution);
+      const height = Math.round(h * resolution);
+      const bounds = sourceRect(frame, p);
+      // Duplicated photos share immutable source pixels but may have different crops.
+      let crops = cache.get(source);
+      if (!crops) {
+        crops = new Map();
+        cache.set(source, crops);
+      }
+      const key = [...bounds, width, height].join(",");
+      let image = crops.get(key);
+      if (!image) {
+        const ctx = prepareCanvas(canvas, width, height);
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(source, ...bounds, 0, 0, width, height);
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/jpeg", 0.94),
+        );
+        if (!blob) throw new Error("Image encoding failed");
+        image = await pdf.embedJpg(await blob.arrayBuffer());
+        crops.set(key, image);
+      }
       const rect = {
         x: p.left * 72,
         y: (ph - p.top - h) * 72,
@@ -78,19 +80,17 @@ export async function download(
     }
     if (logo) {
       page.drawImage(logo, {
-        x: pw * 72 - watermark.right - watermark.width,
+        x: watermarkLeft(pw),
         y: watermark.bottom,
         width: watermark.width,
         height: watermark.height,
       });
     }
-    page.drawText(
-      "Print at 100% (actual size)    /    Sheet " +
-        pdf.getPageCount() +
-        " of " +
-        pages.length,
-      { x: 20, y: 6, size: 8 },
-    );
+    page.drawText(sheetLabel(pdf.getPageCount(), pages.length), {
+      x: 20,
+      y: 6,
+      size: 8,
+    });
   }
   const link = document.createElement("a");
   link.href = URL.createObjectURL(

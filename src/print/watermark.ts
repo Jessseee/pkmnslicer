@@ -24,3 +24,11 @@ export function createWatermark(logo: HTMLImageElement) {
   ctx.putImageData(pixels, 0, 0);
   return canvas;
 }
+
+export function watermarkLeft(widthInches: number) {
+  return widthInches * 72 - watermark.right - watermark.width;
+}
+
+export function sheetLabel(number: number, total: number) {
+  return `Print at 100% (actual size)    /    Sheet ${number} of ${total}`;
+}
