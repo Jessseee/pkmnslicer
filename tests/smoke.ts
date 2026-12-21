@@ -308,7 +308,7 @@ try {
   const download = await wait;
   assert.match(
     download.suggestedFilename(),
-    /^PkmnSlicer-Print-Sheets_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.pdf$/,
+    /^PkmnSlicer-Print-Sheets_A4_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.pdf$/,
   );
   await download.saveAs("/tmp/slicer-test.pdf");
   const pdf = await PDFDocument.load(await readFile("/tmp/slicer-test.pdf"));

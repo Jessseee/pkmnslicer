@@ -12,7 +12,7 @@ export async function download(
     source: HTMLCanvasElement;
     frame: { x: number; y: number; dpi: number };
   }[],
-  { pages, pw, ph, h }: ReturnType<typeof layout>,
+  { pages, pw, ph, h, paper }: ReturnType<typeof layout>,
 
   lines: boolean,
   mark?: HTMLCanvasElement,
@@ -104,7 +104,7 @@ export async function download(
   const time = [now.getHours(), now.getMinutes(), now.getSeconds()]
     .map(pad)
     .join("-");
-  link.download = `PkmnSlicer-Print-Sheets_${date}_${time}.pdf`;
+  link.download = `PkmnSlicer-Print-Sheets_${paper.replaceAll(" ", "-")}_${date}_${time}.pdf`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
