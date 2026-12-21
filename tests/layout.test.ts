@@ -54,6 +54,25 @@ test("links span a seam and preserve aspect ratio, empty pockets keep their plac
     assert.equal(last.x, 3 * (2.5 + g.gap));
   }
 });
+test("A5 switches to landscape for wide merged inserts without scaling", () => {
+  const pair = { cols: 2, rows: 1, empty: [], links: [0] };
+  for (const size of ["Full pocket", "Top loader"] as const) {
+    const g = layout([pair], size, true, "A5");
+    assert.deepEqual([g.pw, g.ph], [210 / 25.4, 148 / 25.4]);
+    assert.equal(g.pages[0][0].printWidth, 2 * sizes[size][0] + 0.125);
+  }
+});
+test("nine merged card pairs fit on one landscape A3 sheet", () => {
+  const g = layout(
+    Array(9).fill({ cols: 2, rows: 1, empty: [], links: [0] }),
+    "Card",
+    true,
+    "A3",
+  );
+  assert.deepEqual([g.pw, g.ph], [420 / 25.4, 297 / 25.4]);
+  assert.equal(g.pages.length, 1);
+  assert.equal(g.pages[0].length, 9);
+});
 test("two full-pocket images share three landscape Letter sheets", () => {
   const g = layout(
     Array(2).fill({ cols: 3, rows: 3, empty: [], links: [] }),

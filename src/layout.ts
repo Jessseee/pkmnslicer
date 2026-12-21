@@ -5,7 +5,14 @@ export const sizes = {
   "Full pocket": [2.7, 3.75],
   "Top loader": [3.3, 4.5],
 };
-export const papers = { "US Letter": [8.5, 11], A4: [210 / 25.4, 297 / 25.4] };
+export const papers = {
+  A3: [297 / 25.4, 420 / 25.4],
+  A4: [210 / 25.4, 297 / 25.4],
+  A5: [148 / 25.4, 210 / 25.4],
+  "US Letter": [8.5, 11],
+  "US Legal": [8.5, 14],
+  "US Tabloid": [11, 17],
+};
 
 export type PocketLayout = {
   cols: number;
@@ -76,14 +83,17 @@ export function layout(
     const doubles = batch.filter((p) => p.printWidth > w);
     let next = 0;
     // Place wide pieces first, then fill leftover row space with singles.
-    // Two pairs may fit on landscape paper with a smaller gutter.
+    // Wide sheets can fit three merged pairs in one row.
     let pairIndex = 0;
     while (pairIndex < doubles.length) {
       const row = [doubles[pairIndex++]];
       let used = row[0].printWidth;
-      if (pairIndex < doubles.length && 2 * used <= available) {
+      while (
+        pairIndex < doubles.length &&
+        used + doubles[pairIndex].printWidth <= available
+      ) {
+        used += doubles[pairIndex].printWidth;
         row.push(doubles[pairIndex++]);
-        used *= 2;
       }
       while (next < singles.length && used + w <= available + 1e-8) {
         row.push(singles[next++]);
@@ -136,11 +146,16 @@ export function layout(
     return { pages, pw, ph };
   }
   const [short, long] = papers[paper];
-  const portrait = pack(short, long),
-    landscape = pack(long, short);
+  // A5 needs landscape for merged full pockets and top loaders.
+  const landscape = pack(long, short);
+  const portrait = batch.some((piece) => piece.printWidth > short - 0.5)
+    ? null
+    : pack(short, long);
   const plan =
-    landscape.pages.length < portrait.pages.length ? landscape : portrait;
-  return { grids, count: batch.length, h, ...plan };
+    !portrait || landscape.pages.length < portrait.pages.length
+      ? landscape
+      : portrait;
+  return { grids, paper, count: batch.length, h, ...plan };
 }
 
 // Coordinates and dash lengths are in inches, measured from the top left.
