@@ -8,7 +8,7 @@
   Turn artwork into printable Pokémon binder inserts, locally in your own browser.
 </p>
 <p align="center">
-Project inspired by @faithlovesfish's <a href="https://faithlovesfish.com/binder-slicer/">binder-slicer</a> and of course thanks to <a href="https://www.instagram.com/peeplop/">Mitchi (@peeplop)</a> for the binder artwork inspiration.
+Project inspired by @faithlovesfish's <a href="https://faithlovesfish.com/binder-slicer/">binder-slicer</a> and of course thanks to <a href="https://www.instagram.com/peeplop/">Michi (@peeplop)</a> for the binder artwork inspiration.
 </p>
 
 ## Development
