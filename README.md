@@ -1,21 +1,51 @@
-# PkmnSlicer
+<h1 align="center">
+  <a href="https://pkmnslicer.pages.dev/">
+    <img src="readme-banner.png" alt="PkmnSlicer">
+  </a>
+</h1>
 
-A browser-only Svelte, Tailwind CSS and Vite binder slicer. Images and PDF generation stay on the device. Print the PDF at actual size (100%). The optional seam correction skips ⅛ inch between pockets.
-Choose or drop multiple images, then select a thumbnail to adjust its position, zoom and rotation. Each image has its own grid, linked pairs and empty pockets. New images inherit the selected layout. Pocket size, seam correction, paper and cut lines are shared.
+<p align="center">
+  Turn artwork into printable Pokémon binder inserts, locally in your own browser.
+</p>
+<p align="center">
+Project inspired by @faithlovesfish's <a href="https://faithlovesfish.com/binder-slicer/">binder-slicer</a> and of course thanks to <a href="https://www.instagram.com/peeplop/">Mitchi (@peeplop)</a> for the binder artwork inspiration.
+</p>
 
-The editor automatically saves one draft per site in this browser’s IndexedDB. Wait for **Progress stored on your device** before refreshing. It stores rendered PNGs, filenames, edits and print settings locally. Anyone using the same browser profile can reopen the draft. Use **Clear draft** on shared devices. Clearing site data, private browsing cleanup or browser storage eviction can remove it.
+## Development
 
-Open **Preview print sheets** to inspect the combined PDF layout. The planner packs linked pairs first, fills remaining space with single pieces across images and chooses landscape when it saves sheets. It keeps a quarter-inch margin and never shrinks the print dimensions. Large batches of high-resolution pictures may need to be split to fit browser memory.
+Want to fork the project or help improve it, here are some instruction to get started developing on your device.
 
-Use Node 24 and pnpm 12. Run `pnpm install`, then `pnpm dev`.
+Clone the repository:
 
-- `pnpm check` checks TypeScript. `pnpm test` checks print geometry.
-- `pnpm build` generates static files in `dist`.
-- `pnpm preview` builds and serves the app with local Cloudflare Pages.
-- With preview running on port 8788, run `pnpm exec playwright install chromium` then `pnpm test:smoke` to test PDF download.
+```bash
+git clone git@github.com:Jessseee/pkmnslicer.git
+cd pkmnslicer
+```
 
-## Cloudflare Pages
+Install dependencies:
 
-For direct upload, authenticate with `pnpm exec wrangler login`. If needed, create the project once with `pnpm exec wrangler pages project create pkmnslicer --production-branch main`. Run `pnpm run deploy --branch main` to publish production. Use the explicit run command because pnpm has its own deploy command.
+```bash
+pnpm install
+```
 
-For Git integration instead, configure Pages with build command `pnpm build` and output directory `dist`. No server bindings or application secrets are needed.
+Run the development server:
+
+```bash
+pnpm run dev
+```
+
+Open the app in your browser:
+
+```txt
+http://localhost:5173
+```
+
+Deploy to Cloudflare using Wrangler:
+
+```bash
+pnpm run deploy
+```
+
+## Fair Use
+
+This is a non-commercial fan project, the author believed the names and assets used in this project to be [fair use](https://en.wikipedia.org/wiki/Fair_use).
