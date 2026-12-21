@@ -16,6 +16,7 @@
   import ReplaceImage from "./components/ReplaceImage.svelte";
   import SelectField from "./components/SelectField.svelte";
   import {
+    GitFork,
     Info,
     Maximize2,
     ChevronRight,
@@ -634,13 +635,16 @@
           <Trash2 size={15} /> Clear draft
         </button>
       </div>
-      <button
-        class="ml-2 flex cursor-pointer items-center gap-1.5 rounded-full bg-slate-100 px-3 py-2 text-sm font-bold tracking-normal hover:bg-red-50 hover:text-red-600 max-[640px]:ml-auto"
-        aria-haspopup="dialog"
-        onclick={() => guide.open()}
+      <a
+        href="https://github.com/Jessseee/pkmnslicer"
+        target="_blank"
+        rel="noreferrer"
+        title="View source on GitHub"
+        class="max-[640px]:ml-auto flex items-center gap-1.5 rounded-xl px-2 py-2 text-sm font-bold tracking-normal text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-red-600"
       >
-        <Info size={17} /> Print tips
-      </button>
+        Source
+        <GitFork size={20} aria-hidden="true" />
+      </a>
     </nav>
   </header>
   <PrintTips bind:this={guide} />
@@ -980,7 +984,17 @@
       </Panel>
     </div>
     <aside class="grid min-w-0 gap-3.5">
-      <Panel icon={Printer} title="Print settings" detail="All images">
+      <Panel icon={Printer} title="Print settings">
+        {#snippet action()}
+          <button
+            type="button"
+            class="flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-slate-100 px-3 py-1 -mb-1 text-sm font-bold hover:bg-red-50 hover:text-red-600 focus-visible:outline-red-600"
+            aria-haspopup="dialog"
+            onclick={() => guide.open()}
+          >
+            <Info size={16} /> Print tips
+          </button>
+        {/snippet}
         <SelectField label="Size" bind:value={size}>
           {#each Object.entries(sizes) as [name, [w, h]]}
             <option value={name}>{name} · {w} × {h} in</option>
