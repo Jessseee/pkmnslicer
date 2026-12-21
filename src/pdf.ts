@@ -1,4 +1,11 @@
-import type { layout } from "./layout.ts";
+import { watermark } from "./watermark.ts";
+import {
+  cutDash,
+  cutGuides,
+  pdfGuidePoints,
+  scissorsPath,
+  type layout,
+} from "./layout.ts";
 import { PDFDocument, grayscale } from "pdf-lib";
 export async function download(
   images: {
@@ -8,9 +15,11 @@ export async function download(
   { pages, pw, ph, h }: ReturnType<typeof layout>,
 
   lines: boolean,
+  mark?: HTMLCanvasElement,
 ) {
   const pdf = await PDFDocument.create();
 
+  const logo = mark && (await pdf.embedPng(mark.toDataURL()));
   const canvas = document.createElement("canvas");
   for (const sheet of pages) {
     const page = pdf.addPage([pw * 72, ph * 72]);
@@ -47,12 +56,33 @@ export async function download(
         height: h * 72,
       };
       page.drawImage(image, rect);
-      if (lines)
-        page.drawRectangle({
-          ...rect,
-          borderWidth: 0.4,
-          borderColor: grayscale(0.4),
+    }
+    if (lines) {
+      const thickness = pdfGuidePoints;
+      const guides = cutGuides(sheet, { pw, ph, h }, thickness / 72);
+      page.drawSvgPath(scissorsPath, {
+        x: 0,
+        y: (ph - guides[0].y1) * 72,
+        borderWidth: 1.2,
+        borderColor: grayscale(0.35),
+      });
+      for (const { x1, y1, x2, y2 } of guides) {
+        page.drawLine({
+          start: { x: x1 * 72, y: (ph - y1) * 72 },
+          end: { x: x2 * 72, y: (ph - y2) * 72 },
+          dashArray: cutDash.map((length) => length * 72),
+          thickness,
+          color: grayscale(0.4),
         });
+      }
+    }
+    if (logo) {
+      page.drawImage(logo, {
+        x: pw * 72 - watermark.right - watermark.width,
+        y: watermark.bottom,
+        width: watermark.width,
+        height: watermark.height,
+      });
     }
     page.drawText(
       "Print at 100% (actual size)    /    Sheet " +
@@ -66,7 +96,15 @@ export async function download(
   link.href = URL.createObjectURL(
     new Blob([new Uint8Array(await pdf.save())], { type: "application/pdf" }),
   );
-  link.download = "binder.pdf";
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map(pad)
+    .join("-");
+  const time = [now.getHours(), now.getMinutes(), now.getSeconds()]
+    .map(pad)
+    .join("-");
+  link.download = `PkmnSlicer-Print-Sheets_${date}_${time}.pdf`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }

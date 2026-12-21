@@ -8,34 +8,34 @@
     X,
   } from "@lucide/svelte";
 
-  let guide: HTMLDialogElement;
+  import Modal from "./Modal.svelte";
+
+  let visible = $state(false);
 
   export function open() {
-    guide.showModal();
+    visible = true;
   }
 </script>
 
-<dialog
-  bind:this={guide}
-  aria-labelledby="guide-title"
-  class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-[20px] bg-white text-slate-700 shadow-xl backdrop:bg-slate-950/45"
+<Modal
+  bind:open={visible}
+  label="Artwork & printing tips"
+  class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-[20px] bg-white text-slate-700 shadow-xl"
 >
   <div
     class="sticky top-0 flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 sm:px-6"
   >
-    <h2
-      id="guide-title"
-      class="text-xl font-black tracking-tight text-slate-800"
-    >
+    <h2 class="text-xl font-black tracking-tight text-slate-800">
       Artwork &amp; printing tips
     </h2>
-    <button
-      class="shrink-0 cursor-pointer rounded-full bg-slate-100 p-2 hover:bg-red-50 hover:text-red-600"
-      aria-label="Close tips"
-      onclick={() => guide.close()}
-    >
-      <X size={18} />
-    </button>
+    <form method="dialog">
+      <button
+        class="shrink-0 cursor-pointer rounded-full bg-slate-100 p-2 hover:bg-red-50 hover:text-red-600"
+        aria-label="Close tips"
+      >
+        <X size={18} />
+      </button>
+    </form>
   </div>
   <div class="grid gap-5 p-4 text-sm leading-relaxed sm:p-6">
     <section>
@@ -145,4 +145,4 @@
       printing the rest.
     </p>
   </div>
-</dialog>
+</Modal>

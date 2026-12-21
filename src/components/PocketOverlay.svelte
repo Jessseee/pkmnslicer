@@ -49,12 +49,12 @@
         aria-pressed={!empty}
         title={empty ? "Restore pocket" : "Leave pocket empty"}
         class={[
-          "absolute inset-y-0 left-0 grid cursor-pointer place-items-center focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-red-600",
+          "absolute inset-y-0 left-0 grid cursor-pointer place-items-center border-2 motion-safe:transition-colors motion-safe:duration-150 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-red-600",
           empty
-            ? "border-2 border-dashed border-slate-400 bg-white/50 text-slate-600 hover:bg-white"
-            : "hover:bg-white/20",
-          left && "border-y-2 border-r-2 border-red-500",
-          right && "border-y-2 border-l-2 border-red-500",
+            ? "border-dashed border-slate-400 bg-white/50 text-slate-600 hover:bg-white"
+            : "border-transparent hover:bg-white/20",
+          left && "border-y-red-500 border-r-red-500",
+          right && "border-y-red-500 border-l-red-500",
         ]}
         style:width={right ? `${100 + seamWidth}%` : "100%"}
         onclick={() => onPocket(i)}
@@ -72,7 +72,7 @@
           onclick={() => onLink(i)}
         >
           <span
-            class="grid size-7 place-items-center rounded-full border-2 border-white bg-slate-800 text-white shadow-md group-hover:bg-red-600 group-aria-pressed:bg-red-500"
+            class="grid size-7 place-items-center rounded-full border-2 border-white bg-slate-800 text-white shadow-md motion-safe:transition-[background-color,scale,rotate] motion-safe:duration-150 motion-safe:ease-out group-hover:bg-red-600 group-aria-pressed:scale-110 group-aria-pressed:rotate-12 group-aria-pressed:bg-red-500 motion-safe:group-active:scale-90"
           >
             <Link size={15} />
           </span>

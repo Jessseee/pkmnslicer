@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
 try {
-  const p = await browser.newPage();
+  const context = await browser.newContext();
+  const p = await context.newPage();
   p.setDefaultTimeout(5000);
   const errors: Error[] = [];
   p.on("pageerror", (e) => errors.push(e));
@@ -102,6 +103,38 @@ try {
   const next = navigation.getByRole("button", { name: "Next image" });
   for (const width of [1280, 781, 375, 320]) {
     await p.setViewportSize({ width, height: 850 });
+    // Let the image selector finish resizing before comparing editing modes.
+    await p.evaluate(async () => {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      await Promise.allSettled(document.getAnimations().map((a) => a.finished));
+    });
+    const previewTop = () =>
+      preview.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const cardHeight = () =>
+      preview.evaluate((el) => el.closest("section")!.getBoundingClientRect().height);
+    const top = await previewTop();
+    const height = await cardHeight();
+    for (const mode of [position, edit]) {
+      await mode.click();
+      await p.evaluate(async () => {
+        await new Promise(requestAnimationFrame);
+        await Promise.allSettled(document.getAnimations().map((a) => a.finished));
+      });
+      const tools = p.getByRole("group", { name: "Preview tools" });
+      const highlight = await tools.locator(":scope > span").boundingBox();
+      const button = await mode.boundingBox();
+      const canvas = await preview.boundingBox();
+      assert.ok(highlight && button && canvas);
+      assert.ok(button.y + button.height <= canvas.y);
+      const controls = mode === edit ? dimension("Rows", 1) : p.getByRole("slider");
+      const control = await controls.boundingBox();
+      assert.ok(control && control.y >= canvas.y + canvas.height);
+      assert.ok(Math.abs(highlight.x - button.x) < 1);
+      assert.ok(Math.abs(highlight.width - button.width) < 1);
+      assert.equal(await previewTop(), top, "Preview shifted at " + width + "px");
+      assert.equal(await cardHeight(), height, "Card resized at " + width + "px");
+    }
     assert.equal(await navigation.isVisible(), width < 781);
     if (width < 781) {
       for (const arrow of [previous, next]) {
@@ -124,6 +157,10 @@ try {
   await position.click();
   assert.equal(await overlay.count(), 0);
   const zoom = p.getByRole("slider");
+  const actions = p.getByRole("group", { name: "Image actions" });
+  await zoom.fill("3");
+  await actions.getByRole("button", { name: /Reset crop/ }).click();
+  assert.equal(await zoom.inputValue(), "1");
   await zoom.fill("2");
   assert.ok(await previous.isDisabled());
   await next.click();
@@ -206,11 +243,36 @@ try {
   assert.ok(await back.isDisabled());
   await forward.click();
   assert.equal(await sheets.getByRole("status").innerText(), "2 / 3");
+  const expand = p.getByRole("button", { name: "Full screen preview" });
+  const dialog = p.getByRole("dialog", { name: "Full screen print preview" });
+  for (const width of [375, 1280]) {
+    await p.setViewportSize({ width, height: 800 });
+    await expand.click();
+    await dialog.waitFor();
+    assert.equal(await dialog.getByRole("status").innerText(), "2 / 3");
+    assert.ok(await dialog.evaluate((el) =>
+      el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+    ));
+    const fullSheet = dialog.locator("canvas");
+    assert.equal(await fullSheet.getAttribute("width"), "2200");
+    await dialog.getByRole("button", { name: "Next sheet" }).click();
+    assert.equal(await dialog.getByRole("status").innerText(), "3 / 3");
+    await p.keyboard.press("ArrowLeft");
+    if (width === 375) await dialog.getByRole("button", { name: "Close preview" }).click();
+    else await p.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    assert.equal(await sheets.getByRole("status").innerText(), "2 / 3");
+  }
   await back.click();
   assert.equal(await sheets.getByRole("status").innerText(), "1 / 3");
   const wait = p.waitForEvent("download");
   await p.getByText("Download PDF").click();
-  await (await wait).saveAs("/tmp/slicer-test.pdf");
+  const download = await wait;
+  assert.match(
+    download.suggestedFilename(),
+    /^PkmnSlicer-Print-Sheets_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.pdf$/,
+  );
+  await download.saveAs("/tmp/slicer-test.pdf");
   const pdf = await PDFDocument.load(await readFile("/tmp/slicer-test.pdf"));
   assert.equal(pdf.getPageCount(), 3);
   assert.ok(pdf.getPage(0).getWidth() > pdf.getPage(0).getHeight());
@@ -225,9 +287,9 @@ try {
   assert.equal(await image3.getAttribute("aria-pressed"), "true");
   assert.equal(await second.getAttribute("aria-pressed"), "false");
   await dimension("Columns", 1).click();
-  await p
-    .locator("input[type=file]:not([multiple])")
-    .setInputFiles("public/pokeball.svg");
+  const replacement = p.waitForEvent("filechooser");
+  await actions.getByRole("button", { name: /Replace selected/ }).click();
+  await (await replacement).setFiles("public/pokeball.svg");
   await p.getByRole("button", { name: /Edit image 3: pokeball/ }).waitFor();
   assert.equal(
     await dimension("Columns", 1).getAttribute("aria-pressed"),
@@ -257,19 +319,16 @@ try {
   await image2.click();
   assert.equal(await p.locator("select").first().inputValue(), "Card");
   await edit.click();
-  await p.getByText("Apply layout to all").click();
+  assert.equal(await link.getAttribute("aria-pressed"), "true");
   await image1.click();
   await position.click();
   assert.equal(await zoom.inputValue(), "2");
   await edit.click();
-  assert.equal(
-    await dimension("Columns", 2).getAttribute("aria-pressed"),
-    "true",
-  );
-  assert.equal(await link.getAttribute("aria-pressed"), "true");
-  await link.click();
+  await dimension("Columns", 2).click();
+  await dimension("Rows", 1).click();
+  assert.equal(await link.getAttribute("aria-pressed"), "false");
   await image3.click();
-  assert.equal(await link.getAttribute("aria-pressed"), "true");
+  assert.equal(await dimension("Columns", 1).getAttribute("aria-pressed"), "true");
   await p.getByRole("button", { name: "Remove selected image" }).click();
   await position.click();
   assert.equal(await zoom.inputValue(), "1");
@@ -300,6 +359,121 @@ try {
   await edit.click();
   assert.equal(await link.getAttribute("aria-pressed"), "true");
   assert.equal(await pixels(), original);
+  const saved = p.locator('header [role="status"][aria-busy="false"]', {
+    hasText: "Progress is stored on your device",
+  });
+  await image2.click();
+  await position.click();
+  await p.getByRole("button", { name: "Rotate" }).click();
+  await zoom.fill("3");
+  await alignment.uncheck();
+  await p.locator("select").last().selectOption("US Letter");
+  const rotated = await pixels();
+  await saved.waitFor();
+  await p.reload();
+  await saved.waitFor();
+  assert.equal(await image2.getAttribute("aria-pressed"), "true");
+  assert.equal(await zoom.inputValue(), "3");
+  assert.equal(await pixels(), rotated);
+  assert.equal(await alignment.isChecked(), false);
+  assert.equal(await p.locator("select").last().inputValue(), "US Letter");
+  await image1.click();
+  await alignment.check();
+  await edit.click();
+  assert.equal(await link.getAttribute("aria-pressed"), "true");
+  assert.equal(await pixels(), original);
+  await p.getByRole("button", { name: "Remove selected image" }).click();
+  await saved.waitFor();
+  await p.reload();
+  await saved.waitFor();
+  assert.equal(await image2.count(), 0);
+  await p.getByRole("button", { name: "Remove selected image" }).waitFor();
+  const stale = await context.newPage();
+  stale.setDefaultTimeout(5000);
+  await stale.goto(p.url());
+  await stale.getByText("Progress is stored on your device").waitFor();
+  const clear = p.locator("header").getByRole("button", { name: "Clear draft" });
+  const confirmation = p.getByRole("dialog", { name: "Clear draft?" });
+  const cancel = confirmation.getByRole("button", { name: "Cancel" });
+  for (const width of [320, 1280]) {
+    await p.setViewportSize({ width, height: 800 });
+    await clear.click();
+    await confirmation.waitFor();
+    assert.ok(await confirmation.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    assert.ok(await cancel.evaluate((el) => document.activeElement === el));
+    if (width === 320) await cancel.click();
+    else await p.keyboard.press("Escape");
+    await confirmation.waitFor({ state: "hidden" });
+    assert.ok(await clear.evaluate((el) => document.activeElement === el));
+    await p.getByRole("button", { name: "Remove selected image" }).waitFor();
+  }
+  await clear.click();
+  const timeOrigin = await p.evaluate(() => performance.timeOrigin);
+  await confirmation.getByRole("button", { name: "Clear draft" }).click();
+  await confirmation.waitFor({ state: "hidden" });
+  assert.equal(await p.evaluate(() => performance.timeOrigin), timeOrigin);
+  await p.locator("main:not([inert])").waitFor();
+  assert.equal(await p.getByRole("button", { name: "Remove selected image" }).count(), 0);
+  assert.equal(await size.inputValue(), "Full pocket");
+  assert.ok(await p.getByRole("button", { name: "Clear draft" }).isDisabled());
+  await stale.getByRole("checkbox", { name: /Align across/ }).uncheck();
+  await stale.getByText(/Changes weren’t saved/).waitFor();
+  await stale.close();
+  await size.selectOption("Card");
+  await saved.waitFor();
+  assert.ok(await clear.isEnabled());
+  await p.reload();
+  await saved.waitFor();
+  assert.equal(await size.inputValue(), "Card");
+  await p.locator("main:not([inert])").waitFor();
+  assert.equal(await p.getByRole("button", { name: "Remove selected image" }).count(), 0);
+
+  await p.addInitScript(() => {
+    Object.defineProperty(window, "indexedDB", { value: undefined });
+  });
+  await p.reload();
+  await p.getByText(/Browser storage is unavailable/).waitFor();
+  await p.locator("input[multiple]").setInputFiles("public/hm01.png");
+  await p.getByText("hm01.png", { exact: true }).waitFor();
+  await p.locator("input[multiple]").setInputFiles(Array(8).fill("public/hm01.png"));
+  const strip = p.getByRole("group", { name: "Imported images" });
+  await strip.getByRole("button", { name: /Edit image 9:/ }).waitFor();
+  await p.getByRole("button", { name: /Edit image 8:/ }).click();
+  await p.getByRole("button", { name: "Duplicate selected image" }).click();
+  for (const width of [1280, 320]) {
+    await p.setViewportSize({ width, height: 850 });
+    await p.waitForFunction(() => {
+      const row = document.querySelector('[aria-label="Imported images"]')!;
+      const item = row.querySelector('[aria-pressed="true"]')!.getBoundingClientRect();
+      const bounds = row.getBoundingClientRect();
+      return item.left >= bounds.left && item.right <= bounds.right;
+    });
+    assert.ok(await strip.evaluate((row) =>
+      row.scrollWidth > row.clientWidth &&
+      row.scrollHeight === row.clientHeight &&
+      new Set(Array.from(row.children, (item) => item.getBoundingClientRect().top)).size === 1,
+    ));
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
+  }
+  // Hold decoding open so the loading state is visible for a full layout pass.
+  const stripTop = () => strip.evaluate((el) => el.getBoundingClientRect().top + scrollY);
+  const beforeImport = await stripTop();
+  await p.evaluate(() => {
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = async function () {
+      HTMLImageElement.prototype.decode = decode;
+      await new Promise<void>((resolve) =>
+        window.addEventListener("resume-decode", () => resolve(), { once: true }),
+      );
+      return decode.call(this);
+    };
+  });
+  await p.locator("input[multiple]").setInputFiles("public/hm01.png");
+  await p.getByText("Loading images…").waitFor();
+  assert.equal(await stripTop(), beforeImport);
+  await p.evaluate(() => window.dispatchEvent(new Event("resume-decode")));
+  await strip.getByRole("button", { name: /Edit image 11:/ }).waitFor();
+  assert.equal(await stripTop(), beforeImport);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
