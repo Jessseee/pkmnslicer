@@ -28,7 +28,7 @@
 
 <header class="bg-white shadow-md">
   <nav
-    class="mx-auto flex max-w-[980px] items-center gap-1 px-3 py-2 text-lg font-black tracking-tight text-slate-800 sm:p-4 sm:text-xl"
+    class="mx-auto flex min-h-14 max-w-[980px] items-center gap-1 px-3 py-1.5 text-lg font-black tracking-tight text-slate-800 sm:px-4 sm:text-xl"
   >
     <button
       type="button"
